@@ -21,6 +21,7 @@ export const useItems = (query: ItemQuery): UseItemsResult => {
   const category = query.category ?? 'all';
   const location = query.location ?? '';
   const ownerId = query.ownerId ?? '';
+  const includeDrafts = query.includeDrafts ?? false;
 
   const load = useCallback(
     async (isRefresh = false) => {
@@ -28,7 +29,7 @@ export const useItems = (query: ItemQuery): UseItemsResult => {
       else setLoading(true);
       setError(null);
       try {
-        const result = await api.listItems({ q, category, location, ownerId });
+        const result = await api.listItems({ q, category, location, ownerId, includeDrafts });
         setItems(result);
       } catch (e) {
         setError(e instanceof ApiError ? e.message : 'Something went wrong loading items.');
@@ -37,7 +38,7 @@ export const useItems = (query: ItemQuery): UseItemsResult => {
         setRefreshing(false);
       }
     },
-    [q, category, location, ownerId]
+    [q, category, location, ownerId, includeDrafts]
   );
 
   useEffect(() => {

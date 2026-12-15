@@ -12,7 +12,7 @@ import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, borders } from '../../theme';
 import { Button, EmptyState, Input, ScreenHeader } from '../../components';
 import { api, ApiError } from '../../services/api';
-import { CURRENT_USER } from '../../services/seed';
+import { useAppUser } from '../../hooks/useAppUser';
 import { Booking, Dispute, DisputeReason } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 
@@ -30,6 +30,7 @@ const STATUS_COLOR: Record<Dispute['status'], string> = {
 };
 
 export const DisputesScreen: React.FC<StackScreenProps<'Disputes'>> = ({ navigation }) => {
+  const user = useAppUser();
   const [disputes, setDisputes] = useState<Dispute[]>([]);
   const [completed, setCompleted] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,7 +45,7 @@ export const DisputesScreen: React.FC<StackScreenProps<'Disputes'>> = ({ navigat
     setLoading(true);
     try {
       const [mine, borrowed, lent] = await Promise.all([
-        api.listDisputes({ userId: CURRENT_USER.id }),
+        api.listDisputes({ userId: user.id }),
         api.listBookings({ role: 'borrower' }),
         api.listBookings({ role: 'lender' }),
       ]);
@@ -128,7 +129,7 @@ export const DisputesScreen: React.FC<StackScreenProps<'Disputes'>> = ({ navigat
                   >
                     <Feather name="package" size={16} color={active ? colors.primary.contrast : colors.neutral.textSecondary} />
                     <Text style={[styles.bookingOptionText, active && styles.bookingOptionTextActive]} numberOfLines={1}>
-                      {b.itemTitle} — with {b.lenderId === CURRENT_USER.id ? b.borrowerName : b.lenderName}
+                      {b.itemTitle} — with {b.lenderId === user.id ? b.borrowerName : b.lenderName}
                     </Text>
                   </TouchableOpacity>
                 );

@@ -14,12 +14,13 @@ import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, borders } from '../../theme';
 import { ScreenHeader } from '../../components';
 import { api } from '../../services/api';
-import { CURRENT_USER } from '../../services/seed';
+import { useAppUser } from '../../hooks/useAppUser';
 import { Conversation, Message } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 
 export const ChatScreen: React.FC<StackScreenProps<'Chat'>> = ({ navigation, route }) => {
   const { conversationId } = route.params;
+  const user = useAppUser();
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,7 +31,7 @@ export const ChatScreen: React.FC<StackScreenProps<'Chat'>> = ({ navigation, rou
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { conversation: c, messages: msgs } = await api.getConversation(conversationId, CURRENT_USER.id);
+      const { conversation: c, messages: msgs } = await api.getConversation(conversationId, user.id);
       setConversation(c);
       setMessages(msgs);
     } catch {
@@ -38,14 +39,14 @@ export const ChatScreen: React.FC<StackScreenProps<'Chat'>> = ({ navigation, rou
     } finally {
       setLoading(false);
     }
-  }, [conversationId]);
+  }, [conversationId, user.id]);
 
   useEffect(() => {
     load();
   }, [load]);
 
   const otherName = conversation
-    ? conversation.memberIds.find((id) => id !== CURRENT_USER.id)
+    ? conversation.memberIds.find((id) => id !== user.id)
     : undefined;
 
   const send = async () => {
@@ -54,7 +55,7 @@ export const ChatScreen: React.FC<StackScreenProps<'Chat'>> = ({ navigation, rou
     setSending(true);
     setDraft('');
     try {
-      const msg = await api.sendMessage(conversationId, text, CURRENT_USER.id);
+      const msg = await api.sendMessage(conversationId, text, user.id);
       setMessages((prev) => [...prev, msg]);
       requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
     } finally {
@@ -105,7 +106,7 @@ export const ChatScreen: React.FC<StackScreenProps<'Chat'>> = ({ navigation, rou
         showsVerticalScrollIndicator={false}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
         renderItem={({ item }) => {
-          const mine = item.senderId === CURRENT_USER.id;
+          const mine = item.senderId === user.id;
           return (
             <View style={[styles.bubbleRow, mine ? styles.bubbleRowMine : styles.bubbleRowTheirs]}>
               <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>

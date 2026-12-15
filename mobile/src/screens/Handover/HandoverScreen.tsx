@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, borders } from '../../theme';
 import { Button, ScreenHeader } from '../../components';
 import { api, ApiError } from '../../services/api';
-import { CURRENT_USER } from '../../services/seed';
+import { useAppUser } from '../../hooks/useAppUser';
 import { Booking, EvidencePhoto, HandoverStatus, Payment } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 import { formatLong } from '../../utils/date';
@@ -12,6 +12,7 @@ import { formatMoney } from '../../utils/format';
 
 export const HandoverScreen: React.FC<StackScreenProps<'Handover'>> = ({ navigation, route }) => {
   const { bookingId } = route.params;
+  const user = useAppUser();
   const [booking, setBooking] = useState<Booking | null>(null);
   const [handover, setHandover] = useState<HandoverStatus | null>(null);
   const [evidence, setEvidence] = useState<EvidencePhoto[]>([]);
@@ -66,7 +67,7 @@ export const HandoverScreen: React.FC<StackScreenProps<'Handover'>> = ({ navigat
     );
   }
 
-  const isLender = booking.lenderId === CURRENT_USER.id;
+  const isLender = booking.lenderId === user.id;
   const before = evidence.find((e) => e.stage === 'before');
   const after = evidence.find((e) => e.stage === 'after');
   const rentalPaid = payments.some((p) => p.type === 'rental' && p.status === 'succeeded');
@@ -94,7 +95,7 @@ export const HandoverScreen: React.FC<StackScreenProps<'Handover'>> = ({ navigat
               </View>
               <View style={styles.stepTextBlock}>
                 <Text style={[styles.stepLabel, step.done && styles.stepLabelDone]}>{step.label}</Text>
-                {step.done && step.by ? <Text style={styles.stepBy}>by {step.by === CURRENT_USER.id ? 'you' : 'the other party'}</Text> : null}
+                {step.done && step.by ? <Text style={styles.stepBy}>by {step.by === user.id ? 'you' : 'the other party'}</Text> : null}
               </View>
             </View>
           ))}
@@ -118,7 +119,7 @@ export const HandoverScreen: React.FC<StackScreenProps<'Handover'>> = ({ navigat
               <View style={styles.evidenceInfo}>
                 <Text style={styles.evidenceTime}>{formatLong(e.capturedAt.slice(0, 10))}</Text>
                 <Text style={styles.evidenceBy}>
-                  by {e.capturedBy === CURRENT_USER.id ? 'you' : 'the other party'}
+                  by {e.capturedBy === user.id ? 'you' : 'the other party'}
                 </Text>
                 {e.note ? <Text style={styles.evidenceNote}>"{e.note}"</Text> : null}
               </View>

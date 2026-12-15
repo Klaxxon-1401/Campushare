@@ -3,6 +3,7 @@ import { User } from '../types';
 import { ApiUser, authApi, toAppUser } from '../services/authApi';
 import { ApiError, setAuthToken } from '../services/http';
 import { clearToken, clearUser, loadToken, loadUser, saveToken, saveUser } from '../services/tokenStore';
+import { setActiveUser } from '../services/localStore';
 
 export type AuthStatus = 'restoring' | 'signedIn' | 'signedOut';
 
@@ -38,6 +39,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAuthToken(token);
     await saveToken(token);
     const mapped = toAppUser(apiUser);
+    setActiveUser(mapped);
     await saveUser(mapped).catch(() => undefined);
     setUser(mapped);
     setStatus('signedIn');
@@ -58,6 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const { user: apiUser } = await authApi.me();
         if (cancelled) return;
         const mapped = toAppUser(apiUser);
+        setActiveUser(mapped);
         setUser(mapped);
         setStatus('signedIn');
         await saveUser(mapped).catch(() => undefined);
@@ -66,6 +69,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (e instanceof ApiError && e.status === 401) {
           // Token was rejected — clear it.
           setAuthToken(null);
+          setActiveUser(null);
           await clearToken().catch(() => undefined);
           await clearUser().catch(() => undefined);
           setStatus('signedOut');
@@ -74,6 +78,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Network/server hiccup — restore the cached profile if we have one.
         const cached = await loadUser<User>();
         if (cached) {
+          setActiveUser(cached);
           setUser(cached);
           setStatus('signedIn');
         } else {
@@ -114,6 +119,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = useCallback(async () => {
     setAuthToken(null);
+    setActiveUser(null);
     await clearToken().catch(() => undefined);
     await clearUser().catch(() => undefined);
     setUser(null);

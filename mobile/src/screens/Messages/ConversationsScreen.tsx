@@ -12,12 +12,13 @@ import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, borders } from '../../theme';
 import { EmptyState, ScreenHeader } from '../../components';
 import { api } from '../../services/api';
-import { CURRENT_USER } from '../../services/seed';
+import { useAppUser } from '../../hooks/useAppUser';
 import { Conversation } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 import { formatLong } from '../../utils/date';
 
 export const ConversationsScreen: React.FC<StackScreenProps<'Conversations'>> = ({ navigation }) => {
+  const user = useAppUser();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -26,19 +27,19 @@ export const ConversationsScreen: React.FC<StackScreenProps<'Conversations'>> = 
     if (refresh) setRefreshing(true);
     else setLoading(true);
     try {
-      setConversations(await api.listConversations(CURRENT_USER.id));
+      setConversations(await api.listConversations(user.id));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [user.id]);
 
   useEffect(() => {
     load();
   }, [load]);
 
   const otherName = (c: Conversation): string => {
-    const theirs = c.memberIds.find((id) => id !== CURRENT_USER.id);
+    const theirs = c.memberIds.find((id) => id !== user.id);
     return theirs ? c.memberNames[theirs] ?? 'Unknown' : 'Unknown';
   };
 
@@ -60,7 +61,7 @@ export const ConversationsScreen: React.FC<StackScreenProps<'Conversations'>> = 
             <RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary.main} />
           }
           renderItem={({ item }) => {
-            const unread = item.unreadBy[CURRENT_USER.id] ?? 0;
+            const unread = item.unreadBy[user.id] ?? 0;
             return (
               <TouchableOpacity
                 style={styles.row}

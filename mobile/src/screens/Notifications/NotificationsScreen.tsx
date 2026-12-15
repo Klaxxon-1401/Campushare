@@ -12,7 +12,7 @@ import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, borders } from '../../theme';
 import { EmptyState, ScreenHeader } from '../../components';
 import { api } from '../../services/api';
-import { CURRENT_USER } from '../../services/seed';
+import { useAppUser } from '../../hooks/useAppUser';
 import { AppNotification, NotificationKind } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 import { timeAgo } from '../../utils/date';
@@ -45,17 +45,18 @@ const KIND_COLOR: Record<NotificationKind, string> = {
 };
 
 export const NotificationsScreen: React.FC<StackScreenProps<'Notifications'>> = ({ navigation }) => {
+  const user = useAppUser();
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
-      const data = await api.listNotifications(CURRENT_USER.id);
+      const data = await api.listNotifications(user.id);
       setItems(data);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user.id]);
 
   useFocusEffect(
     useCallback(() => {
@@ -74,7 +75,7 @@ export const NotificationsScreen: React.FC<StackScreenProps<'Notifications'>> = 
   };
 
   const markAll = async () => {
-    await api.markAllNotificationsRead(CURRENT_USER.id);
+    await api.markAllNotificationsRead(user.id);
     setItems((prev) => prev.map((x) => ({ ...x, read: true })));
   };
 

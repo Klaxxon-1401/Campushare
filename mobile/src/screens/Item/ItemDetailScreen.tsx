@@ -12,7 +12,7 @@ import { colors, typography, spacing, borders } from '../../theme';
 import { AvailabilityCalendar, Badge, Button, EmptyState, ScreenHeader } from '../../components';
 import { useItem } from '../../hooks/useItem';
 import { api } from '../../services/api';
-import { CURRENT_USER } from '../../services/seed';
+import { useAppUser } from '../../hooks/useAppUser';
 import { AvailabilityState } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 import { categoryLabel, formatMoney } from '../../utils/format';
@@ -23,6 +23,7 @@ export const ItemDetailScreen: React.FC<StackScreenProps<'ItemDetail'>> = ({
   route,
 }) => {
   const { itemId } = route.params;
+  const user = useAppUser();
   const { item, loading, error } = useItem(itemId);
 
   const now = new Date();
@@ -65,7 +66,7 @@ export const ItemDetailScreen: React.FC<StackScreenProps<'ItemDetail'>> = ({
     );
   }
 
-  const isOwner = item.ownerId === CURRENT_USER.id;
+  const isOwner = item.ownerId === user.id;
 
   return (
     <View style={styles.container}>

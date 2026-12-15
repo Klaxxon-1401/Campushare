@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, borders } from '../../theme';
 import { Badge, Button, EmptyState, PriceSummary, ScreenHeader } from '../../components';
 import { api, ApiError } from '../../services/api';
-import { CURRENT_USER } from '../../services/seed';
+import { useAppUser } from '../../hooks/useAppUser';
 import { Booking, BookingStatus, Payment } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 import { formatLong, formatRange } from '../../utils/date';
@@ -28,6 +28,7 @@ export const BookingDetailScreen: React.FC<StackScreenProps<'BookingDetail'>> = 
   route,
 }) => {
   const { bookingId } = route.params;
+  const user = useAppUser();
   const [booking, setBooking] = useState<Booking | null>(null);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -93,7 +94,7 @@ export const BookingDetailScreen: React.FC<StackScreenProps<'BookingDetail'>> = 
     );
   }
 
-  const isLender = booking.lenderId === CURRENT_USER.id;
+  const isLender = booking.lenderId === user.id;
   const meta = STATUS_META[booking.status];
   const terminal = ['declined', 'cancelled', 'returned', 'disputed'].includes(booking.status);
   const currentStep = TIMELINE.indexOf(booking.status);

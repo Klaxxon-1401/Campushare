@@ -12,7 +12,7 @@ import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, borders } from '../../theme';
 import { Button, EmptyState, Input, ScreenHeader } from '../../components';
 import { api, ApiError } from '../../services/api';
-import { CURRENT_USER } from '../../services/seed';
+import { useAppUser } from '../../hooks/useAppUser';
 import { Booking, Review } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 
@@ -33,6 +33,7 @@ const StarRow: React.FC<{ value: number; onChange: (v: number) => void }> = ({ v
 
 export const ReviewsScreen: React.FC<StackScreenProps<'Reviews'>> = ({ navigation, route }) => {
   const ratingBookingId = route.params?.bookingId;
+  const user = useAppUser();
   const [pending, setPending] = useState<PendingReview[]>([]);
   const [received, setReceived] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,14 +46,14 @@ export const ReviewsScreen: React.FC<StackScreenProps<'Reviews'>> = ({ navigatio
     setLoading(true);
     try {
       const [given, allBookings, receivedReviews] = await Promise.all([
-        api.listReviews({ fromUserId: CURRENT_USER.id }),
+        api.listReviews({ fromUserId: user.id }),
         fetchAllBookings(),
-        api.listReviews({ toUserId: CURRENT_USER.id }),
+        api.listReviews({ toUserId: user.id }),
       ]);
       const completed = allBookings.filter(
         (b) =>
           b.status === 'returned' &&
-          [b.lenderId, b.borrowerId].includes(CURRENT_USER.id)
+          [b.lenderId, b.borrowerId].includes(user.id)
       );
       setPending(
         completed.map((b) => ({
@@ -116,7 +117,7 @@ export const ReviewsScreen: React.FC<StackScreenProps<'Reviews'>> = ({ navigatio
   if (ratingBookingId) {
     const target = pending.find((p) => p.booking.id === ratingBookingId);
     const othersName = target
-      ? target.booking.lenderId === CURRENT_USER.id
+      ? target.booking.lenderId === user.id
         ? target.booking.borrowerName
         : target.booking.lenderName
       : 'them';
@@ -175,7 +176,7 @@ export const ReviewsScreen: React.FC<StackScreenProps<'Reviews'>> = ({ navigatio
           />
         ) : (
           pending.map((p) => {
-            const other = p.booking.lenderId === CURRENT_USER.id ? p.booking.borrowerName : p.booking.lenderName;
+            const other = p.booking.lenderId === user.id ? p.booking.borrowerName : p.booking.lenderName;
             return (
               <View key={p.booking.id} style={styles.card}>
                 <View style={styles.cardTop}>

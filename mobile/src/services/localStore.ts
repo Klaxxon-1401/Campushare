@@ -91,78 +91,324 @@ const notify = (
   ];
 };
 
+/** The signed-in account for local-only features (chat, reviews, disputes…). */
+let activeUser: User = CURRENT_USER;
+
+export const setActiveUser = (user: User | null): void => {
+  activeUser = user ?? CURRENT_USER;
+};
+
 // Seed Week 7–9 state so payment / evidence / review / chat flows demo out of
-// the box. All timestamps are relative to app start, so they never go stale.
-(() => {
-  const today = todayISO();
-  const now = new Date().toISOString();
-  const drafting = items.find((i) => i.id === 'it_drafting')!;
-  const ti84 = items.find((i) => i.id === 'it_ti84')!;
+// the box for every seeded account. Timestamps are relative to app start, so
+// they never go stale.
+const seedDemoState = (): void => {
+  payments = [];
+  evidence = [];
+  reviews = [];
+  disputes = [];
+  conversations = [];
+  messages = [];
+  notifications = [];
 
-  // Historical completed rental (drafting kit).
-  const historical: Booking = {
-    id: 'bk_1090',
-    itemId: drafting.id,
-    itemTitle: drafting.title,
-    lenderId: drafting.ownerId,
-    lenderName: drafting.ownerName,
-    borrowerId: CURRENT_USER.id,
-    borrowerName: CURRENT_USER.name,
-    startDate: addDays(today, -10),
-    endDate: addDays(today, -8),
-    rentalFee: drafting.pricePerDay * 3,
-    deposit: drafting.deposit,
-    total: drafting.pricePerDay * 3 + drafting.deposit,
-    status: 'returned',
-    createdAt: now,
-    pickupConfirmedAt: now,
-    returnConfirmedAt: now,
+  const nowMs = Date.now();
+  const minutesAgo = (m: number) => new Date(nowMs - m * 60000).toISOString();
+
+  const seedNotification = (
+    userId: string,
+    kind: NotificationKind,
+    title: string,
+    body: string,
+    bookingId: string | undefined,
+    ago: number,
+    read = false
+  ): void => {
+    notifications.push({
+      id: `ntf_${notifications.length + 1}`,
+      userId,
+      kind,
+      title,
+      body,
+      bookingId,
+      read,
+      createdAt: minutesAgo(ago),
+    });
   };
-  bookings = [historical, ...bookings];
-  payments.push(
-    { id: 'pay_1090', bookingId: 'bk_1090', type: 'rental', amount: historical.total, method: 'upi', status: 'succeeded', ref: 'mock_txn_1090', createdAt: now },
-    { id: 'pay_1091', bookingId: 'bk_1090', type: 'refund', amount: drafting.deposit, method: 'upi', status: 'refunded', ref: 'mock_refund_1091', createdAt: now }
-  );
-  evidence.push(
-    { id: 'ev_before_1090', bookingId: 'bk_1090', stage: 'before', uri: '', note: 'Compass intact, scales clean', capturedAt: now, capturedBy: CURRENT_USER.id },
-    { id: 'ev_after_1090', bookingId: 'bk_1090', stage: 'after', uri: '', note: 'Returned in same condition', capturedAt: now, capturedBy: CURRENT_USER.id }
+
+  // Payments + photo evidence for each seeded booking.
+  for (const b of bookings) {
+    if (['paid', 'active', 'returned', 'disputed'].includes(b.status)) {
+      payments.push({
+        id: `pay_${b.id}_rental`,
+        bookingId: b.id,
+        type: 'rental',
+        amount: b.total,
+        method: 'upi',
+        status: 'succeeded',
+        ref: `mock_txn_${b.id}`,
+        createdAt: minutesAgo(400),
+      });
+    }
+    // All returned bookings refund the deposit except bk_1009, which stays
+    // pending so the "release deposit" flow can be demoed.
+    if (b.status === 'returned' && b.id !== 'bk_1009') {
+      payments.push({
+        id: `pay_${b.id}_refund`,
+        bookingId: b.id,
+        type: 'refund',
+        amount: b.deposit,
+        method: 'upi',
+        status: 'refunded',
+        ref: `mock_refund_${b.id}`,
+        createdAt: minutesAgo(380),
+      });
+    }
+    if (['paid', 'active', 'returned', 'disputed'].includes(b.status)) {
+      evidence.push({
+        id: `ev_${b.id}_before`,
+        bookingId: b.id,
+        stage: 'before',
+        uri: '',
+        note: 'Item checked at pickup — condition matches listing.',
+        capturedAt: minutesAgo(360),
+        capturedBy: b.borrowerId,
+      });
+    }
+    if (['returned', 'disputed'].includes(b.status)) {
+      evidence.push({
+        id: `ev_${b.id}_after`,
+        bookingId: b.id,
+        stage: 'after',
+        uri: '',
+        note: 'Returned in the same condition.',
+        capturedAt: minutesAgo(350),
+        capturedBy: b.borrowerId,
+      });
+    }
+  }
+
+  // Reviews on completed rentals. Devan's own reviews are left pending so he
+  // can try the rating flow, while he still receives reviews from others.
+  const reviewComments = [
+    'Item was exactly as described and pickup was smooth.',
+    'Great communication and returned on time. Would rent again.',
+    'Well maintained and easy to coordinate.',
+  ];
+  let reviewIdx = 0;
+  for (const b of bookings) {
+    if (!['returned', 'disputed'].includes(b.status)) continue;
+    const addReview = (fromId: string, toId: string) => {
+      const from = USER_BY_ID[fromId] ?? CURRENT_USER;
+      const rating = 5 - (reviewIdx % 2);
+      const comment = reviewComments[reviewIdx % reviewComments.length];
+      const id = `rv_${b.id}_${fromId}`;
+      reviews.push({
+        id,
+        bookingId: b.id,
+        itemId: b.itemId,
+        fromUserId: fromId,
+        fromUserName: from.name,
+        toUserId: toId,
+        rating,
+        comment,
+        createdAt: minutesAgo(340),
+      });
+      seedNotification(
+        toId,
+        'review-received',
+        'New review',
+        `${from.name} rated your ${b.itemTitle} rental ${rating}/5.`,
+        b.id,
+        330
+      );
+      reviewIdx += 1;
+    };
+    if (b.borrowerId !== 'u_devan') addReview(b.borrowerId, b.lenderId);
+    if (b.lenderId !== 'u_devan') addReview(b.lenderId, b.borrowerId);
+  }
+
+  // Sample disputes for the Disputes screen and the admin console.
+  disputes.push(
+    {
+      id: 'dsp_1001',
+      bookingId: 'bk_1090',
+      itemId: 'it_drafting',
+      itemTitle: 'Drafting Toolkit (Compass + Scales)',
+      filedBy: 'u_devan',
+      filedByName: 'Devan D',
+      reason: 'damage',
+      description: 'One set square had a hairline crack. Photos were reviewed by the campus admin team.',
+      status: 'resolved',
+      resolution: 'Photos confirmed the crack was pre-existing; deposit released in full.',
+      createdAt: minutesAgo(9000),
+      resolvedAt: minutesAgo(8000),
+    },
+    {
+      id: 'dsp_1002',
+      bookingId: 'bk_1009',
+      itemId: 'it_gown',
+      itemTitle: 'Graduation Gown (Size L)',
+      filedBy: 'u_priya',
+      filedByName: 'Priya S.',
+      reason: 'returned-late',
+      description: 'Gown was returned two days after the agreed return date.',
+      status: 'under-review',
+      createdAt: minutesAgo(3000),
+    }
   );
 
-  // Active rental (TI-84) — has before evidence + an open conversation.
-  evidence.push({
-    id: 'ev_before_1002', bookingId: 'bk_1002', stage: 'before', uri: '',
-    note: 'Screen clean, battery door closes', capturedAt: now, capturedBy: CURRENT_USER.id,
+  // Conversations + messages for every seeded booking. Unread alternates
+  // between borrower and lender so both sides see message badges.
+  let convIdx = 0;
+  for (const b of bookings) {
+    const convId = `conv_${b.id}`;
+    const borrowerText = `Hi! I've booked the ${b.itemTitle} for ${b.startDate}. Is pickup still okay?`;
+    const lenderText = `Yes, the ${b.itemTitle} is ready. Let's meet at the pickup point.`;
+    const lastFromBorrower = convIdx % 2 === 1;
+    const messageAt1 = minutesAgo(30 * (convIdx + 1) + 20);
+    const messageAt2 = minutesAgo(30 * (convIdx + 1));
+    const first = lastFromBorrower
+      ? { senderId: b.lenderId, text: lenderText }
+      : { senderId: b.borrowerId, text: borrowerText };
+    const second = lastFromBorrower
+      ? { senderId: b.borrowerId, text: borrowerText }
+      : { senderId: b.lenderId, text: lenderText };
+
+    conversations.push({
+      id: convId,
+      bookingId: b.id,
+      itemTitle: b.itemTitle,
+      memberIds: [b.lenderId, b.borrowerId],
+      memberNames: { [b.lenderId]: b.lenderName, [b.borrowerId]: b.borrowerName },
+      lastMessageAt: messageAt2,
+      unreadBy: {
+        [b.borrowerId]: lastFromBorrower ? 0 : 1,
+        [b.lenderId]: lastFromBorrower ? 1 : 0,
+      },
+    });
+    messages.push(
+      { id: `msg_${b.id}_1`, conversationId: convId, senderId: first.senderId, text: first.text, sentAt: messageAt1 },
+      { id: `msg_${b.id}_2`, conversationId: convId, senderId: second.senderId, text: second.text, sentAt: messageAt2 }
+    );
+    const recipient = lastFromBorrower ? b.lenderId : b.borrowerId;
+    const senderName = lastFromBorrower ? b.borrowerName : b.lenderName;
+    seedNotification(
+      recipient,
+      'message',
+      `New message from ${senderName}`,
+      second.text,
+      b.id,
+      30 * (convIdx + 1)
+    );
+    convIdx += 1;
+  }
+
+  // Notification feed events for each booking lifecycle stage.
+  bookings.forEach((b, i) => {
+    const ago = 120 + i * 15;
+    if (b.status === 'requested') {
+      seedNotification(
+        b.lenderId,
+        'booking-requested',
+        'New booking request',
+        `${b.borrowerName} requested ${b.itemTitle} (${b.startDate} → ${b.endDate}).`,
+        b.id,
+        ago
+      );
+    } else if (b.status === 'accepted') {
+      seedNotification(
+        b.borrowerId,
+        'request-decision',
+        'Request accepted',
+        `${b.lenderName} accepted your request for ${b.itemTitle}. Pay to confirm.`,
+        b.id,
+        ago
+      );
+    } else if (b.status === 'paid') {
+      seedNotification(
+        b.borrowerId,
+        'payment',
+        'Payment confirmed',
+        `${formatMoney(b.total)} paid for ${b.itemTitle}.`,
+        b.id,
+        ago
+      );
+      seedNotification(
+        b.borrowerId,
+        'pickup-pending',
+        'Pickup reminder',
+        `Collect ${b.itemTitle} on ${b.startDate}.`,
+        b.id,
+        ago - 5
+      );
+      seedNotification(
+        b.lenderId,
+        'payment',
+        'Payment received',
+        `${b.borrowerName} paid ${formatMoney(b.total)} for ${b.itemTitle}.`,
+        b.id,
+        ago - 5
+      );
+    } else if (b.status === 'active') {
+      seedNotification(
+        b.borrowerId,
+        'payment',
+        'Payment confirmed',
+        `${formatMoney(b.total)} paid for ${b.itemTitle}.`,
+        b.id,
+        ago
+      );
+      seedNotification(
+        b.borrowerId,
+        'return-pending',
+        'Return reminder',
+        `${b.itemTitle} is due back by ${b.endDate}. Capture after-photos before returning.`,
+        b.id,
+        ago - 5
+      );
+      seedNotification(
+        b.lenderId,
+        'payment',
+        'Payment received',
+        `${b.borrowerName} paid ${formatMoney(b.total)} for ${b.itemTitle}.`,
+        b.id,
+        ago - 5
+      );
+    } else if (b.status === 'returned') {
+      seedNotification(
+        b.borrowerId,
+        'payment',
+        'Payment confirmed',
+        `${formatMoney(b.total)} paid for ${b.itemTitle}.`,
+        b.id,
+        ago
+      );
+      seedNotification(
+        b.lenderId,
+        'return-confirmation',
+        'Return confirmed',
+        `${b.borrowerName} returned ${b.itemTitle}. Return confirmed.`,
+        b.id,
+        ago - 5
+      );
+      if (b.id !== 'bk_1009') {
+        seedNotification(
+          b.borrowerId,
+          'deposit-refunded',
+          'Deposit refunded',
+          `${formatMoney(b.deposit)} deposit refunded for ${b.itemTitle}.`,
+          b.id,
+          ago - 10
+        );
+      }
+    }
   });
 
-  const makeConversation = (bookingId: string) => {
-    const b = bookings.find((x) => x.id === bookingId)!;
-    return {
-      id: `conv_${bookingId}`,
-      bookingId,
-      itemTitle: b.itemTitle,
-      memberIds: [b.lenderId, b.borrowerId] as [string, string],
-      memberNames: { [b.lenderId]: b.lenderName, [b.borrowerId]: b.borrowerName },
-      lastMessageAt: now,
-      unreadBy: { [b.borrowerId]: 0, [b.lenderId]: 1 },
-    };
-  };
-  conversations.push(makeConversation('bk_1090'), makeConversation('bk_1002'));
-  messages.push(
-    { id: 'msg_1090_1', conversationId: 'conv_bk_1090', senderId: drafting.ownerId, text: 'The drafting kit is ready for pickup at the Engineering Block. I’ll be there at 2pm.', sentAt: now },
-    { id: 'msg_1090_2', conversationId: 'conv_bk_1090', senderId: CURRENT_USER.id, text: 'Great, thanks! Returning it Friday.', sentAt: now },
-    { id: 'msg_1002_1', conversationId: 'conv_bk_1002', senderId: ti84.ownerId, text: 'Got it — the calculator is charged. Meet me at the Central Library desk?', sentAt: now }
-  );
+  // Mark a few of the oldest notifications as read so "unread" counts look real.
+  const readIds = new Set(notifications.slice(0, 6).map((n) => n.id));
+  notifications = notifications.map((n) => (readIds.has(n.id) ? { ...n, read: true } : n));
+};
 
-  // Seed the in-app notification feed so the bell has real content on launch.
-  notify(CURRENT_USER.id, 'payment', 'Payment confirmed',
-    `${formatMoney(historical.total)} paid for ${drafting.title}.`, 'bk_1090');
-  notify(CURRENT_USER.id, 'return-confirmation', 'Return confirmed',
-    `${drafting.title} was returned and confirmed.`, 'bk_1090');
-  notify(CURRENT_USER.id, 'deposit-refunded', 'Deposit refunded',
-    `${formatMoney(historical.deposit)} deposit refunded for ${drafting.title}.`, 'bk_1090');
-  notify(CURRENT_USER.id, 'message', `New message from ${ti84.ownerName}`,
-    'Meet me at the Central Library desk?', 'bk_1002');
-})();
+seedDemoState();
 
 const delay = <T>(value: T, ms = 220): Promise<T> =>
   new Promise((resolve) => setTimeout(() => resolve(value), ms));
@@ -205,7 +451,7 @@ const matchesQuery = (item: Item, query: ItemQuery): boolean => {
 // ---- API -------------------------------------------------------------------
 
 export const localStore = {
-  getCurrentUser: () => delay(CURRENT_USER),
+  getCurrentUser: () => delay(activeUser),
 
   listItems: (query: ItemQuery = {}): Promise<Item[]> =>
     delay(
@@ -222,13 +468,13 @@ export const localStore = {
     return delay(item);
   },
 
-  createItem: (draft: ItemDraft, ownerId = CURRENT_USER.id): Promise<Item> => {
+  createItem: (draft: ItemDraft, ownerId = activeUser.id): Promise<Item> => {
     if (!isValidDayRate(draft.pricePerDay)) {
       return Promise.reject(
         new ApiError('PRICE_TOO_LOW', `The minimum price is ₹${MIN_PRICE_PER_DAY} per day.`)
       );
     }
-    const owner = USER_BY_ID[ownerId] ?? CURRENT_USER;
+    const owner = USER_BY_ID[ownerId] ?? activeUser;
     const now = new Date().toISOString();
     const item: Item = {
       id: nextId('it'),
@@ -338,8 +584,8 @@ export const localStore = {
       itemPhoto: item.photos[0],
       lenderId: item.ownerId,
       lenderName: item.ownerName,
-      borrowerId: CURRENT_USER.id,
-      borrowerName: CURRENT_USER.name,
+      borrowerId: activeUser.id,
+      borrowerName: activeUser.name,
       startDate: input.startDate,
       endDate: input.endDate,
       rentalFee: price.rentalFee,
@@ -360,7 +606,7 @@ export const localStore = {
   },
 
   listBookings: (opts: { userId?: string; role?: 'borrower' | 'lender' } = {}): Promise<Booking[]> => {
-    const userId = opts.userId ?? CURRENT_USER.id;
+    const userId = opts.userId ?? activeUser.id;
     return delay(
       bookings.filter((b) =>
         opts.role === 'lender' ? b.lenderId === userId : b.borrowerId === userId
@@ -513,7 +759,7 @@ export const localStore = {
       uri,
       note,
       capturedAt: new Date().toISOString(),
-      capturedBy: CURRENT_USER.id,
+      capturedBy: activeUser.id,
     };
     evidence = [photo, ...evidence];
     return delay(photo, 300);
@@ -603,21 +849,21 @@ export const localStore = {
     if (booking.status !== 'returned') {
       return Promise.reject(new ApiError('BAD_STATE', 'Rate only after the rental is completed.'));
     }
-    if (![booking.lenderId, booking.borrowerId].includes(CURRENT_USER.id)) {
+    if (![booking.lenderId, booking.borrowerId].includes(activeUser.id)) {
       return Promise.reject(new ApiError('FORBIDDEN', 'Only rental parties may review.'));
     }
-    if (reviews.some((r) => r.bookingId === bookingId && r.fromUserId === CURRENT_USER.id)) {
+    if (reviews.some((r) => r.bookingId === bookingId && r.fromUserId === activeUser.id)) {
       return Promise.reject(new ApiError('DUPLICATE', 'You already reviewed this rental.'));
     }
-    const toUserId = booking.lenderId === CURRENT_USER.id ? booking.borrowerId : booking.lenderId;
+    const toUserId = booking.lenderId === activeUser.id ? booking.borrowerId : booking.lenderId;
     const toUserName =
-      booking.lenderId === CURRENT_USER.id ? booking.borrowerName : booking.lenderName;
+      booking.lenderId === activeUser.id ? booking.borrowerName : booking.lenderName;
     const review: Review = {
       id: nextId('rv'),
       bookingId,
       itemId: booking.itemId,
-      fromUserId: CURRENT_USER.id,
-      fromUserName: CURRENT_USER.name,
+      fromUserId: activeUser.id,
+      fromUserName: activeUser.name,
       toUserId,
       rating: Math.min(5, Math.max(1, Math.round(rating))),
       comment: comment.trim(),
@@ -628,7 +874,7 @@ export const localStore = {
       toUserId,
       'review-received',
       'New review',
-      `${CURRENT_USER.name} rated your ${booking.itemTitle} rental ${review.rating}/5.`,
+      `${activeUser.name} rated your ${booking.itemTitle} rental ${review.rating}/5.`,
       bookingId
     );
     return delay(review, 300);
@@ -660,8 +906,8 @@ export const localStore = {
       bookingId,
       itemId: booking.itemId,
       itemTitle: booking.itemTitle,
-      filedBy: CURRENT_USER.id,
-      filedByName: CURRENT_USER.name,
+      filedBy: activeUser.id,
+      filedByName: activeUser.name,
       reason,
       description: description.trim(),
       status: 'open',
@@ -669,7 +915,7 @@ export const localStore = {
     };
     disputes = [dispute, ...disputes];
     const counterParty =
-      booking.lenderId === CURRENT_USER.id ? booking.borrowerId : booking.lenderId;
+      booking.lenderId === activeUser.id ? booking.borrowerId : booking.lenderId;
     notify(
       counterParty,
       'dispute-update',
@@ -787,14 +1033,14 @@ export const localStore = {
 
   // ---- notifications (PROJECT_PLAN §11.8) ----------------------------------
 
-  listNotifications: (userId: string = CURRENT_USER.id): Promise<AppNotification[]> =>
+  listNotifications: (userId: string = activeUser.id): Promise<AppNotification[]> =>
     delay(
       notifications
         .filter((n) => n.userId === userId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     ),
 
-  unreadNotificationCount: (userId: string = CURRENT_USER.id): Promise<number> =>
+  unreadNotificationCount: (userId: string = activeUser.id): Promise<number> =>
     delay(notifications.filter((n) => n.userId === userId && !n.read).length),
 
   markNotificationRead: (notificationId: string): Promise<void> => {
@@ -804,7 +1050,7 @@ export const localStore = {
     return delay(undefined);
   },
 
-  markAllNotificationsRead: (userId: string = CURRENT_USER.id): Promise<void> => {
+  markAllNotificationsRead: (userId: string = activeUser.id): Promise<void> => {
     notifications = notifications.map((n) => (n.userId === userId ? { ...n, read: true } : n));
     return delay(undefined);
   },
@@ -877,13 +1123,7 @@ export const __resetStore = (): void => {
   items = seedItemsResolved();
   bookings = seedBookings();
   blockedDates.clear();
-  payments = [];
-  evidence = [];
-  reviews = [];
-  disputes = [];
-  conversations = [];
-  messages = [];
-  notifications = [];
-  userVerification.clear();
   idCounter = 2000;
+  seedDemoState();
+  userVerification.clear();
 };

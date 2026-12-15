@@ -120,7 +120,75 @@ let items: StoredItem[] = SEED_ITEMS.map((s) => {
   };
 });
 
-let bookings: Booking[] = [];
+interface SeedBookingDef {
+  id: string;
+  itemId: string;
+  borrowerId: string;
+  status: BookingStatus;
+  /** Days relative to startup, so the demo never goes stale. */
+  startOffset: number;
+  endOffset: number;
+}
+
+/**
+ * Demo bookings covering every seeded account on both sides of a rental
+ * (borrowing + lending) and every stage of the lifecycle.
+ */
+const SEED_BOOKINGS: SeedBookingDef[] = [
+  { id: 'bk_1001', itemId: 'it_labcoat', borrowerId: 'u_devan', status: 'requested', startOffset: 3, endOffset: 5 },
+  { id: 'bk_1002', itemId: 'it_ti84', borrowerId: 'u_devan', status: 'active', startOffset: -1, endOffset: 1 },
+  { id: 'bk_1090', itemId: 'it_drafting', borrowerId: 'u_devan', status: 'returned', startOffset: -10, endOffset: -8 },
+  { id: 'bk_1003', itemId: 'it_casio', borrowerId: 'u_sarah', status: 'requested', startOffset: 3, endOffset: 5 },
+  { id: 'bk_1004', itemId: 'it_casio', borrowerId: 'u_mike', status: 'returned', startOffset: -12, endOffset: -10 },
+  { id: 'bk_1005', itemId: 'it_labcoat', borrowerId: 'u_priya', status: 'active', startOffset: -1, endOffset: 1 },
+  { id: 'bk_1006', itemId: 'it_calc991', borrowerId: 'u_lisa', status: 'paid', startOffset: 1, endOffset: 3 },
+  { id: 'bk_1007', itemId: 'it_calc991', borrowerId: 'u_mike', status: 'accepted', startOffset: 5, endOffset: 7 },
+  { id: 'bk_1008', itemId: 'it_blazer', borrowerId: 'u_devan', status: 'accepted', startOffset: 5, endOffset: 7 },
+  { id: 'bk_1009', itemId: 'it_gown', borrowerId: 'u_lisa', status: 'returned', startOffset: -14, endOffset: -12 },
+  { id: 'bk_1010', itemId: 'it_dumbbells', borrowerId: 'u_anmol', status: 'requested', startOffset: 2, endOffset: 4 },
+  { id: 'bk_1011', itemId: 'it_yoga', borrowerId: 'u_priya', status: 'active', startOffset: -1, endOffset: 1 },
+  { id: 'bk_1012', itemId: 'it_ti84', borrowerId: 'u_anmol', status: 'returned', startOffset: -16, endOffset: -14 },
+  { id: 'bk_1013', itemId: 'it_lamp', borrowerId: 'u_devan', status: 'paid', startOffset: 1, endOffset: 3 },
+  { id: 'bk_1014', itemId: 'it_shoes', borrowerId: 'u_anmol', status: 'returned', startOffset: -20, endOffset: -18 },
+  { id: 'bk_1015', itemId: 'it_dumbbells', borrowerId: 'u_sarah', status: 'returned', startOffset: -22, endOffset: -20 },
+  { id: 'bk_1016', itemId: 'it_shoes', borrowerId: 'u_avisar', status: 'returned', startOffset: -24, endOffset: -22 },
+];
+
+const seedBookings = (): Booking[] => {
+  const today = todayISO();
+  const now = nowISO();
+  return SEED_BOOKINGS.map((def) => {
+    const item = items.find((i) => i.id === def.itemId)!;
+    const lender = SEED_USERS.find((u) => u.id === item.ownerId)!;
+    const borrower = SEED_USERS.find((u) => u.id === def.borrowerId)!;
+    const startDate = addDays(today, def.startOffset);
+    const endDate = addDays(today, def.endOffset);
+    const days = daysInclusive(startDate, endDate);
+    const rentalFee = item.pricePerDay * days;
+    const booking: Booking = {
+      id: def.id,
+      itemId: item.id,
+      itemTitle: item.title,
+      itemPhoto: item.photos[0],
+      lenderId: lender.id,
+      lenderName: lender.name,
+      borrowerId: borrower.id,
+      borrowerName: borrower.name,
+      startDate,
+      endDate,
+      rentalFee,
+      deposit: item.deposit,
+      total: rentalFee + item.deposit,
+      status: def.status,
+      createdAt: now,
+    };
+    if (['active', 'returned', 'disputed'].includes(def.status)) booking.pickupConfirmedAt = now;
+    if (['returned', 'disputed'].includes(def.status)) booking.returnConfirmedAt = now;
+    return booking;
+  });
+};
+
+let bookings: Booking[] = seedBookings();
 const blockedDates = new Map<string, Set<string>>();
 
 // Seeded accounts are pre-verified so the app can log in immediately.
@@ -175,15 +243,16 @@ export const store = {
   },
 
   createItem(input: ItemDraftInput, ownerId: string): StoredItem {
-    const owner = userOf(ownerId) ?? userOf('u_devan')!;
+    const ownerRecord = users.find((u) => u.id === ownerId);
+    const owner = ownerRecord ?? userOf(ownerId) ?? userOf('u_devan')!;
     const item: StoredItem = {
       id: nextId('it'),
       ...input,
       photos: input.photos ?? [],
       ownerId: owner.id,
       ownerName: owner.name,
-      ownerVerified: true,
-      ownerRating: owner.rating,
+      ownerVerified: ownerRecord ? ownerRecord.verificationStatus === 'verified' : true,
+      ownerRating: ownerRecord?.rating ?? ('rating' in owner ? owner.rating : 0),
       status: 'draft',
       createdAt: nowISO(),
       updatedAt: nowISO(),
@@ -270,7 +339,8 @@ export const store = {
     if (!store.isRangeAvailable(item.id, input.startDate, input.endDate)) {
       return { error: 'Those dates are already booked. Please pick another range.' };
     }
-    const borrower = userOf(borrowerId) ?? userOf('u_devan')!;
+    const borrowerRecord = users.find((u) => u.id === borrowerId);
+    const borrower = borrowerRecord ?? userOf(borrowerId) ?? userOf('u_devan')!;
     const rentalFee = item.pricePerDay * days;
     const booking: Booking = {
       id: nextId('bk'),
@@ -376,7 +446,7 @@ export const __resetStore = (): void => {
       photos: [], createdAt: nowISO(), updatedAt: nowISO(),
     };
   });
-  bookings = [];
+  bookings = seedBookings();
   blockedDates.clear();
   users = seedUserRecords();
   idCounter = 5000;

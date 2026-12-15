@@ -18,10 +18,11 @@ import { api } from '../../services/api';
 import { ItemCategory } from '../../types';
 import { TabScreenProps } from '../../navigation/types';
 import { initials } from '../../utils/format';
-import { CURRENT_USER } from '../../services/seed';
+import { useAppUser } from '../../hooks/useAppUser';
 
 export const HomeFeedScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
+  const user = useAppUser();
   const [category, setCategory] = useState<ItemCategory | 'all'>('all');
   const [search] = useState('');
   const [unread, setUnread] = useState(0);
@@ -29,12 +30,12 @@ export const HomeFeedScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation })
 
   const refreshBadges = useCallback(async () => {
     const [msgs, notes] = await Promise.all([
-      api.unreadCount(CURRENT_USER.id),
-      api.unreadNotificationCount(CURRENT_USER.id),
+      api.unreadCount(user.id),
+      api.unreadNotificationCount(user.id),
     ]);
     setUnread(msgs);
     setNotifUnread(notes);
-  }, []);
+  }, [user.id]);
 
   useFocusEffect(
     useCallback(() => {
@@ -81,7 +82,7 @@ export const HomeFeedScreen: React.FC<TabScreenProps<'Home'>> = ({ navigation })
             style={styles.avatar}
             onPress={() => navigation.navigate('Profile')}
           >
-            <Text style={styles.avatarText}>{initials(CURRENT_USER.name)}</Text>
+            <Text style={styles.avatarText}>{initials(user.name)}</Text>
           </TouchableOpacity>
         </View>
       </View>

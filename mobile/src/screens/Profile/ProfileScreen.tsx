@@ -26,23 +26,36 @@ export const ProfileScreen: React.FC<TabScreenProps<'Profile'>> = ({ navigation 
   const user = sessionUser ?? CURRENT_USER;
   const [unread, setUnread] = useState(0);
   const [notifUnread, setNotifUnread] = useState(0);
+  const [stats, setStats] = useState({ listings: 0, borrowing: 0, lending: 0 });
 
   useFocusEffect(
     useCallback(() => {
       let mounted = true;
       Promise.all([
-        api.unreadCount(CURRENT_USER.id),
-        api.unreadNotificationCount(CURRENT_USER.id),
-      ]).then(([messages, notes]) => {
-        if (mounted) {
-          setUnread(messages);
-          setNotifUnread(notes);
-        }
-      });
+        api.unreadCount(user.id),
+        api.unreadNotificationCount(user.id),
+        api.listItems({ ownerId: user.id, includeDrafts: true }),
+        api.listBookings({ role: 'borrower' }),
+        api.listBookings({ role: 'lender' }),
+      ])
+        .then(([messages, notes, listings, borrowed, lent]) => {
+          if (mounted) {
+            setUnread(messages);
+            setNotifUnread(notes);
+            setStats({
+              listings: listings.length,
+              borrowing: borrowed.length,
+              lending: lent.length,
+            });
+          }
+        })
+        .catch(() => {
+          /* keep last known counts if the server is unreachable */
+        });
       return () => {
         mounted = false;
       };
-    }, [])
+    }, [user.id])
   );
 
   const menu: MenuItem[] = [
@@ -77,6 +90,19 @@ export const ProfileScreen: React.FC<TabScreenProps<'Profile'>> = ({ navigation 
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View style={styles.statsCard}>
+          {[
+            { label: 'Listings', value: stats.listings },
+            { label: 'Borrowing', value: stats.borrowing },
+            { label: 'Lending', value: stats.lending },
+          ].map((stat, i) => (
+            <View key={stat.label} style={[styles.statItem, i < 2 && styles.statItemBorder]}>
+              <Text style={styles.statValue}>{stat.value}</Text>
+              <Text style={styles.statLabel}>{stat.label}</Text>
+            </View>
+          ))}
+        </View>
+
         <View style={styles.menu}>
           {menu.map((item, i) => (
             <TouchableOpacity
@@ -169,6 +195,31 @@ const styles = StyleSheet.create({
     color: colors.neutral.textPrimary,
   },
   scroll: { padding: spacing[4], paddingBottom: spacing[8] },
+  statsCard: {
+    flexDirection: 'row',
+    backgroundColor: colors.neutral.surface,
+    borderRadius: borders.radius.lg,
+    borderWidth: borders.width.thin,
+    borderColor: colors.neutral.border,
+    paddingVertical: spacing[4],
+    marginBottom: spacing[4],
+  },
+  statItem: { flex: 1, alignItems: 'center' },
+  statItemBorder: {
+    borderRightWidth: borders.width.thin,
+    borderRightColor: colors.neutral.border,
+  },
+  statValue: {
+    fontFamily: typography.fonts.bodyBold,
+    fontSize: typography.sizes.h3,
+    color: colors.primary.main,
+  },
+  statLabel: {
+    fontFamily: typography.fonts.body,
+    fontSize: typography.sizes.small,
+    color: colors.neutral.textSecondary,
+    marginTop: spacing[1],
+  },
   menu: {
     backgroundColor: colors.neutral.surface,
     borderRadius: borders.radius.lg,

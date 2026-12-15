@@ -159,7 +159,7 @@ export const cancelBooking = (id: string) => setBookingStatus(id, 'cancelled');
 export async function confirmPickup(id: string): Promise<Booking> {
   const response = await authedRequest<{ booking: Booking }>(
     `${API_BASE}/bookings/${id}/pickup`,
-    { method: 'PATCH' }
+    { method: 'POST' }
   );
   return response.booking;
 }
@@ -168,7 +168,7 @@ export async function confirmPickup(id: string): Promise<Booking> {
 export async function confirmReturn(id: string): Promise<Booking> {
   const response = await authedRequest<{ booking: Booking }>(
     `${API_BASE}/bookings/${id}/return`,
-    { method: 'PATCH' }
+    { method: 'POST' }
   );
   return response.booking;
 }
@@ -177,7 +177,7 @@ export async function confirmReturn(id: string): Promise<Booking> {
 export async function confirmReturnFinal(id: string): Promise<Booking> {
   const response = await authedRequest<{ booking: Booking }>(
     `${API_BASE}/bookings/${id}/confirm-return`,
-    { method: 'PATCH' }
+    { method: 'POST' }
   );
   return response.booking;
 }

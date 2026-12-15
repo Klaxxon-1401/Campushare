@@ -161,47 +161,69 @@ export const seedItemsResolved = (): Item[] => {
   });
 };
 
-/** A couple of bookings so the Bookings tab is not empty on first run. */
+interface SeedBookingDef {
+  id: string;
+  itemId: string;
+  borrowerId: string;
+  status: Booking['status'];
+  /** Days relative to app launch, so demo dates never go stale. */
+  startOffset: number;
+  endOffset: number;
+}
+
+/** Mirrors the API seed bookings so local features (payments, chat, reviews) line up. */
+const SEED_BOOKINGS: SeedBookingDef[] = [
+  { id: 'bk_1001', itemId: 'it_labcoat', borrowerId: 'u_devan', status: 'requested', startOffset: 3, endOffset: 5 },
+  { id: 'bk_1002', itemId: 'it_ti84', borrowerId: 'u_devan', status: 'active', startOffset: -1, endOffset: 1 },
+  { id: 'bk_1090', itemId: 'it_drafting', borrowerId: 'u_devan', status: 'returned', startOffset: -10, endOffset: -8 },
+  { id: 'bk_1003', itemId: 'it_casio', borrowerId: 'u_sarah', status: 'requested', startOffset: 3, endOffset: 5 },
+  { id: 'bk_1004', itemId: 'it_casio', borrowerId: 'u_mike', status: 'returned', startOffset: -12, endOffset: -10 },
+  { id: 'bk_1005', itemId: 'it_labcoat', borrowerId: 'u_priya', status: 'active', startOffset: -1, endOffset: 1 },
+  { id: 'bk_1006', itemId: 'it_calc991', borrowerId: 'u_lisa', status: 'paid', startOffset: 1, endOffset: 3 },
+  { id: 'bk_1007', itemId: 'it_calc991', borrowerId: 'u_mike', status: 'accepted', startOffset: 5, endOffset: 7 },
+  { id: 'bk_1008', itemId: 'it_blazer', borrowerId: 'u_devan', status: 'accepted', startOffset: 5, endOffset: 7 },
+  { id: 'bk_1009', itemId: 'it_gown', borrowerId: 'u_lisa', status: 'returned', startOffset: -14, endOffset: -12 },
+  { id: 'bk_1010', itemId: 'it_dumbbells', borrowerId: 'u_anmol', status: 'requested', startOffset: 2, endOffset: 4 },
+  { id: 'bk_1011', itemId: 'it_yoga', borrowerId: 'u_priya', status: 'active', startOffset: -1, endOffset: 1 },
+  { id: 'bk_1012', itemId: 'it_ti84', borrowerId: 'u_anmol', status: 'returned', startOffset: -16, endOffset: -14 },
+  { id: 'bk_1013', itemId: 'it_lamp', borrowerId: 'u_devan', status: 'paid', startOffset: 1, endOffset: 3 },
+  { id: 'bk_1014', itemId: 'it_shoes', borrowerId: 'u_anmol', status: 'returned', startOffset: -20, endOffset: -18 },
+  { id: 'bk_1015', itemId: 'it_dumbbells', borrowerId: 'u_sarah', status: 'returned', startOffset: -22, endOffset: -20 },
+  { id: 'bk_1016', itemId: 'it_shoes', borrowerId: 'u_avisar', status: 'returned', startOffset: -24, endOffset: -22 },
+];
+
+/** Demo bookings covering every seeded account, on both the borrowing and lending sides. */
 export const seedBookings = (): Booking[] => {
   const today = todayISO();
   const items = seedItemsResolved();
-  const labcoat = items.find((i) => i.id === 'it_labcoat')!;
-  const ti84 = items.find((i) => i.id === 'it_ti84')!;
   const now = new Date().toISOString();
 
-  return [
-    {
-      id: 'bk_1001',
-      itemId: labcoat.id,
-      itemTitle: labcoat.title,
-      lenderId: labcoat.ownerId,
-      lenderName: labcoat.ownerName,
-      borrowerId: 'u_devan',
-      borrowerName: 'Devan D',
-      startDate: addDays(today, 2),
-      endDate: addDays(today, 4),
-      rentalFee: labcoat.pricePerDay * 3,
-      deposit: labcoat.deposit,
-      total: labcoat.pricePerDay * 3 + labcoat.deposit,
-      status: 'requested',
+  return SEED_BOOKINGS.map((def) => {
+    const item = items.find((i) => i.id === def.itemId)!;
+    const borrower = USER_BY_ID[def.borrowerId] ?? CURRENT_USER;
+    const startDate = addDays(today, def.startOffset);
+    const endDate = addDays(today, def.endOffset);
+    const days = Math.round((Date.parse(endDate) - Date.parse(startDate)) / 86400000) + 1;
+    const rentalFee = item.pricePerDay * days;
+    const booking: Booking = {
+      id: def.id,
+      itemId: item.id,
+      itemTitle: item.title,
+      itemPhoto: item.photos[0],
+      lenderId: item.ownerId,
+      lenderName: item.ownerName,
+      borrowerId: borrower.id,
+      borrowerName: borrower.name,
+      startDate,
+      endDate,
+      rentalFee,
+      deposit: item.deposit,
+      total: rentalFee + item.deposit,
+      status: def.status,
       createdAt: now,
-    },
-    {
-      id: 'bk_1002',
-      itemId: ti84.id,
-      itemTitle: ti84.title,
-      lenderId: ti84.ownerId,
-      lenderName: ti84.ownerName,
-      borrowerId: 'u_devan',
-      borrowerName: 'Devan D',
-      startDate: addDays(today, -1),
-      endDate: addDays(today, 1),
-      rentalFee: ti84.pricePerDay * 3,
-      deposit: ti84.deposit,
-      total: ti84.pricePerDay * 3 + ti84.deposit,
-      status: 'active',
-      createdAt: now,
-      pickupConfirmedAt: now,
-    },
-  ];
+    };
+    if (['active', 'returned', 'disputed'].includes(def.status)) booking.pickupConfirmedAt = now;
+    if (['returned', 'disputed'].includes(def.status)) booking.returnConfirmedAt = now;
+    return booking;
+  });
 };

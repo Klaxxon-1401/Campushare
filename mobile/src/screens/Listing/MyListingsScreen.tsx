@@ -5,7 +5,7 @@ import { colors, typography, spacing, borders } from '../../theme';
 import { Badge, Button, EmptyState, ScreenHeader } from '../../components';
 import { useItems } from '../../hooks/useItems';
 import { api } from '../../services/api';
-import { CURRENT_USER } from '../../services/seed';
+import { useAppUser } from '../../hooks/useAppUser';
 import { Item, ItemStatus } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 import { formatMoney } from '../../utils/format';
@@ -19,7 +19,8 @@ const STATUS_VARIANT: Record<ItemStatus, 'success' | 'warning' | 'primary' | 'er
 };
 
 export const MyListingsScreen: React.FC<StackScreenProps<'MyListings'>> = ({ navigation }) => {
-  const { items, loading, refreshing, refresh } = useItems({ ownerId: CURRENT_USER.id });
+  const user = useAppUser();
+  const { items, loading, refreshing, refresh } = useItems({ ownerId: user.id, includeDrafts: true });
 
   const [busyId, setBusyId] = useState<string | null>(null);
 
