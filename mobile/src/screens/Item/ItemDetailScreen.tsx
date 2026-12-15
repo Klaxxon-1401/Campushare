@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
-  Image,
   StyleSheet,
   ScrollView,
   ActivityIndicator,
@@ -18,7 +17,7 @@ import { AvailabilityState } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 import { categoryLabel, formatMoney } from '../../utils/format';
 import { CATEGORY_ICONS } from '../../constants/catalog';
-import { itemPhotoSource } from '../../constants/itemImages';
+import { ItemPhoto } from '../../components/ItemPhoto';
 
 export const ItemDetailScreen: React.FC<StackScreenProps<'ItemDetail'>> = ({
   navigation,
@@ -69,7 +68,6 @@ export const ItemDetailScreen: React.FC<StackScreenProps<'ItemDetail'>> = ({
   }
 
   const isOwner = item.ownerId === user.id;
-  const photo = itemPhotoSource(item);
 
   return (
     <View style={styles.container}>
@@ -78,11 +76,11 @@ export const ItemDetailScreen: React.FC<StackScreenProps<'ItemDetail'>> = ({
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Photo / placeholder */}
         <View style={styles.photo}>
-          {photo ? (
-            <Image source={photo} style={styles.photoImage} resizeMode="cover" />
-          ) : (
-            <Feather name={CATEGORY_ICONS[item.category]} size={72} color={colors.neutral.textMuted} />
-          )}
+          <ItemPhoto
+            item={item}
+            style={styles.photoImage}
+            fallback={<Feather name={CATEGORY_ICONS[item.category]} size={72} color={colors.neutral.textMuted} />}
+          />
           <Badge
             label={categoryLabel(item.category)}
             variant="primary"

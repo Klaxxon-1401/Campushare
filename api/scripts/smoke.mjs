@@ -102,6 +102,9 @@ const run = async () => {
   const detail = await j(await get(`${BASE}/items/it_labcoat`));
   check('GET /items/:id', detail.item.id === 'it_labcoat' && detail.item.status === 'published');
 
+  const photoEdit = await patch(`${BASE}/items/it_labcoat`, lender, { photos: detail.item.photos });
+  check('PATCH /items/:id accepts relative seed photo paths', photoEdit.status === 200, `HTTP ${photoEdit.status}`);
+
   const avail = await j(await get(`${BASE}/items/it_labcoat/availability?year=${BOOK_YEAR}&month=${BOOK_MONTH}`));
   const daysInMonth = new Date(Date.UTC(BOOK_YEAR, BOOK_MONTH + 1, 0)).getUTCDate();
   check('GET /items/:id/availability', avail.availability.length === daysInMonth, `${avail.availability.length} days`);
@@ -174,9 +177,10 @@ const run = async () => {
   const badItem = await post(`${BASE}/items`, { title: 'X', category: 'other', description: 'd', pricePerDay: 0, deposit: 8, location: '' }, borrower);
   check('item validation rejects short title / zero price', badItem.status === 400);
 
-  const createdItem = await j(await post(`${BASE}/items`, { title: 'Smoke Bike Pump', category: 'other', description: 'Floor pump with gauge', pricePerDay: 2, deposit: 8, location: 'North Campus' }, borrower));
+  const createdItem = await j(await post(`${BASE}/items`, { title: 'Smoke Bike Pump', category: 'other', description: 'Floor pump with gauge', pricePerDay: 2, deposit: 8, location: 'North Campus', photos: ['/images/labcoat.png'] }, borrower));
   check('POST /items creates draft', createdItem.item.status === 'draft');
   check('created item is owned by the token user', createdItem.item.ownerId === 'u_devan');
+  check('POST /items stores photo references', createdItem.item.photos[0] === '/images/labcoat.png');
 
   const publishItem = await patch(`${BASE}/items/${createdItem.item.id}`, borrower, { status: 'published' });
   const publishedBody = await j(publishItem);

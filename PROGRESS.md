@@ -369,3 +369,12 @@ unset ANDROID_SDK_ROOT
   appeared after every publish.
 - Added `status` (`draft | published | inactive`) to the PATCH allowlist (server-owned `booked`
   remains rejected) and added smoke coverage for publishing and rejecting `booked`.
+
+### Fix: listing photos (local URIs + editing existing photos)
+- `resolveApiAssetUrl` now passes through local URI schemes (`file://`, `content://`, `data:`, `ph:`)
+  instead of prefixing the API origin, and the new `ItemPhoto` component falls back to the
+  bundled image/category icon if a photo fails to load.
+- Editing a listing now loads its existing `photos` (previously saving an edit wiped them), and
+  previews resolve API-relative photo paths.
+- API item photo validation accepts relative `/images/...` paths and local photo URI schemes,
+  so creating/editing/publishing listings with photos works.

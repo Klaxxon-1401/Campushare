@@ -4,6 +4,15 @@ import { store } from '../data/store';
 import { CATEGORIES, paramId } from '../validation';
 import { AuthedRequest, isAdmin } from '../middleware/auth';
 
+/**
+ * Photos can be API-relative paths (`/images/labcoat.png`), remote URLs, or
+ * local device URIs (`file://`, `content://`, `data:`, `ph:`) picked in the app.
+ */
+const photoRef = z.string().refine(
+  (value) => value.startsWith('/') || /^(https?:|file:|content:|data:|ph:)/i.test(value),
+  'Invalid photo URL'
+);
+
 export const createItemSchema = z
   .object({
     title: z.string().trim().min(3, 'Title must be at least 3 characters').max(120),
@@ -13,7 +22,7 @@ export const createItemSchema = z
     deposit: z.number().min(0, 'Deposit cannot be negative').max(50000),
     location: z.string().trim().min(1, 'Location is required').max(120),
     conditionNote: z.string().trim().max(500).optional(),
-    photos: z.array(z.string().url()).max(12).optional(),
+    photos: z.array(photoRef).max(12).optional(),
   })
   .strict();
 
@@ -29,7 +38,7 @@ export const updateItemSchema = z
     deposit: z.number().min(0).max(50000).optional(),
     location: z.string().trim().min(1).max(120).optional(),
     conditionNote: z.string().trim().max(500).optional(),
-    photos: z.array(z.string().url()).max(12).optional(),
+    photos: z.array(photoRef).max(12).optional(),
     status: z.enum(['draft', 'published', 'inactive']).optional(),
   })
   .strict();

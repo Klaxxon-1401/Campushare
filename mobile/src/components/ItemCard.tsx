@@ -1,11 +1,11 @@
 import React from 'react';
-import { View, Text, Image, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, borders } from '../theme';
 import { Item } from '../types';
 import { categoryLabel, formatMoney } from '../utils/format';
 import { CATEGORY_ICONS } from '../constants/catalog';
-import { itemPhotoSource } from '../constants/itemImages';
+import { ItemPhoto } from './ItemPhoto';
 import { Badge } from './ui';
 
 interface ItemCardProps {
@@ -16,15 +16,14 @@ interface ItemCardProps {
 
 /** Grid tile used on the home feed and search results. */
 export const ItemCard: React.FC<ItemCardProps> = ({ item, onPress, style }) => {
-  const photo = itemPhotoSource(item);
   return (
   <TouchableOpacity style={[styles.card, style]} onPress={onPress} activeOpacity={0.85}>
     <View style={styles.image}>
-      {photo ? (
-        <Image source={photo} style={styles.productImage} resizeMode="cover" />
-      ) : (
-        <Feather name={CATEGORY_ICONS[item.category]} size={40} color={colors.neutral.textMuted} />
-      )}
+      <ItemPhoto
+        item={item}
+        style={styles.productImage}
+        fallback={<Feather name={CATEGORY_ICONS[item.category]} size={40} color={colors.neutral.textMuted} />}
+      />
       <Badge label={categoryLabel(item.category)} variant="primary" size="small" style={styles.badge} />
       {item.status === 'draft' && (
         <Badge label="Draft" variant="warning" size="small" style={styles.draftBadge} />

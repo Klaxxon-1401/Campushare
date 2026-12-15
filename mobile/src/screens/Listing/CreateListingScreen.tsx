@@ -17,6 +17,7 @@ import { colors, typography, spacing, borders } from '../../theme';
 import { Button, CategoryChips, Input, ScreenHeader } from '../../components';
 import { CATEGORY_OPTIONS, CAMPUS_LOCATIONS, SUGGESTED_DEPOSIT, SUGGESTED_RATE } from '../../constants/catalog';
 import { api, ApiError } from '../../services/api';
+import { resolveApiAssetUrl } from '../../services/serverConfig';
 import { ItemCategory } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 import { categoryLabel, formatMoney } from '../../utils/format';
@@ -92,6 +93,7 @@ export const CreateListingScreen: React.FC<StackScreenProps<'CreateListing'>> = 
         setPrice(String(item.pricePerDay));
         setDeposit(String(item.deposit));
         setLocation(item.location);
+        setPhotos(item.photos ?? []);
       } catch {
         Alert.alert('Error', 'Could not load this listing.');
       } finally {
@@ -224,7 +226,7 @@ export const CreateListingScreen: React.FC<StackScreenProps<'CreateListing'>> = 
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoScroll}>
                   {photos.map((uri, index) => (
                     <View key={uri} style={styles.photoItem}>
-                      <Image source={{ uri }} style={styles.photoImage} />
+                      <Image source={{ uri: resolveApiAssetUrl(uri) }} style={styles.photoImage} />
                       <TouchableOpacity style={styles.removeButton} onPress={() => removePhoto(index)}>
                         <Feather name="x" size={14} color={colors.neutral.background} />
                       </TouchableOpacity>

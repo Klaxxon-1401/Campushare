@@ -48,10 +48,11 @@ export const getApiBaseUrl = (): string => currentBaseUrl;
 
 /**
  * Resolve an asset path returned by the API (e.g. `/images/labcoat.png`) into a
- * full URL on the currently configured server. Absolute URLs pass through.
+ * full URL on the currently configured server. Absolute URLs and local photo
+ * URIs (`file://`, `content://`, `data:`, `ph:`) pass through unchanged.
  */
 export const resolveApiAssetUrl = (raw: string): string => {
-  if (/^https?:\/\//i.test(raw)) return raw;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return raw;
   const base = currentBaseUrl.replace(/\/+$/, '');
   const origin = base.replace(/\/v1$/i, '');
   return `${origin}/${raw.replace(/^\/+/, '')}`;
