@@ -10,8 +10,6 @@ import {
   AvailabilityDay,
 } from '../types';
 
-const API_BASE = '/v1';
-
 // --- Helpers --------------------------------------------------------------
 
 /** Refresh the auth token from secure storage before authenticated calls. */
@@ -51,17 +49,17 @@ export async function listItems(query: ItemQuery & { page?: number; limit?: numb
   params.set('page', String(page));
   params.set('limit', String(limit));
 
-  const response = await authedRequest<ListItemsResponse>(`${API_BASE}/items?${params.toString()}`);
+  const response = await authedRequest<ListItemsResponse>(`/items?${params.toString()}`);
   return response.items;
 }
 
 export async function getItem(id: string): Promise<Item> {
-  const response = await authedRequest<{ item: Item }>(`${API_BASE}/items/${id}`);
+  const response = await authedRequest<{ item: Item }>(`/items/${id}`);
   return response.item;
 }
 
 export async function createItem(draft: ItemDraft): Promise<Item> {
-  const response = await authedRequest<{ item: Item }>(`${API_BASE}/items`, {
+  const response = await authedRequest<{ item: Item }>(`/items`, {
     method: 'POST',
     body: draft,
   });
@@ -72,7 +70,7 @@ export async function updateItem(
   id: string,
   patch: Partial<ItemDraft> & { status?: ItemStatus }
 ): Promise<Item> {
-  const response = await authedRequest<{ item: Item }>(`${API_BASE}/items/${id}`, {
+  const response = await authedRequest<{ item: Item }>(`/items/${id}`, {
     method: 'PATCH',
     body: patch,
   });
@@ -80,7 +78,7 @@ export async function updateItem(
 }
 
 export async function deleteItem(id: string): Promise<void> {
-  await authedRequest(`${API_BASE}/items/${id}`, { method: 'DELETE' });
+  await authedRequest(`/items/${id}`, { method: 'DELETE' });
 }
 
 export async function getAvailability(
@@ -89,7 +87,7 @@ export async function getAvailability(
   month: number // 0-indexed
 ): Promise<AvailabilityDay[]> {
   const response = await authedRequest<{ availability: AvailabilityDay[] }>(
-    `${API_BASE}/items/${itemId}/availability?year=${year}&month=${month}`
+    `/items/${itemId}/availability?year=${year}&month=${month}`
   );
   return response.availability;
 }
@@ -103,7 +101,7 @@ export interface CreateBookingInput {
 }
 
 export async function createBooking(input: CreateBookingInput): Promise<Booking> {
-  const response = await authedRequest<{ booking: Booking }>(`${API_BASE}/bookings`, {
+  const response = await authedRequest<{ booking: Booking }>(`/bookings`, {
     method: 'POST',
     body: input,
   });
@@ -114,13 +112,13 @@ export async function listBookings(opts: { role?: 'borrower' | 'lender' } = {}):
   const params = new URLSearchParams();
   if (opts.role === 'lender') params.set('lender', 'true');
   const response = await authedRequest<{ bookings: Booking[] }>(
-    `${API_BASE}/bookings?${params.toString()}`
+    `/bookings?${params.toString()}`
   );
   return response.bookings;
 }
 
 export async function getBooking(id: string): Promise<Booking> {
-  const response = await authedRequest<{ booking: Booking }>(`${API_BASE}/bookings/${id}`);
+  const response = await authedRequest<{ booking: Booking }>(`/bookings/${id}`);
   return response.booking;
 }
 
@@ -143,7 +141,7 @@ export async function setBookingStatus(
     throw new HttpApiError(400, 'BAD_STATE', `Cannot transition to ${status} directly`);
   }
   const response = await authedRequest<{ booking: Booking }>(
-    `${API_BASE}/bookings/${id}/${action}`,
+    `/bookings/${id}/${action}`,
     { method }
   );
   return response.booking;
@@ -158,7 +156,7 @@ export const cancelBooking = (id: string) => setBookingStatus(id, 'cancelled');
 // Confirm pickup (borrower or lender) -> status 'active'
 export async function confirmPickup(id: string): Promise<Booking> {
   const response = await authedRequest<{ booking: Booking }>(
-    `${API_BASE}/bookings/${id}/pickup`,
+    `/bookings/${id}/pickup`,
     { method: 'POST' }
   );
   return response.booking;
@@ -167,7 +165,7 @@ export async function confirmPickup(id: string): Promise<Booking> {
 // Confirm return (borrower uploads photos) -> status 'returned'
 export async function confirmReturn(id: string): Promise<Booking> {
   const response = await authedRequest<{ booking: Booking }>(
-    `${API_BASE}/bookings/${id}/return`,
+    `/bookings/${id}/return`,
     { method: 'POST' }
   );
   return response.booking;
@@ -176,7 +174,7 @@ export async function confirmReturn(id: string): Promise<Booking> {
 // Confirm return final (lender confirms) -> status 'returned' (idempotent)
 export async function confirmReturnFinal(id: string): Promise<Booking> {
   const response = await authedRequest<{ booking: Booking }>(
-    `${API_BASE}/bookings/${id}/confirm-return`,
+    `/bookings/${id}/confirm-return`,
     { method: 'POST' }
   );
   return response.booking;
