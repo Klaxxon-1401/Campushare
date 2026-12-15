@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   ScrollView,
   ActivityIndicator,
@@ -17,6 +18,7 @@ import { AvailabilityState } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 import { categoryLabel, formatMoney } from '../../utils/format';
 import { CATEGORY_ICONS } from '../../constants/catalog';
+import { itemImage } from '../../constants/itemImages';
 
 export const ItemDetailScreen: React.FC<StackScreenProps<'ItemDetail'>> = ({
   navigation,
@@ -67,6 +69,7 @@ export const ItemDetailScreen: React.FC<StackScreenProps<'ItemDetail'>> = ({
   }
 
   const isOwner = item.ownerId === user.id;
+  const photo = itemImage(item.id);
 
   return (
     <View style={styles.container}>
@@ -75,7 +78,11 @@ export const ItemDetailScreen: React.FC<StackScreenProps<'ItemDetail'>> = ({
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* Photo / placeholder */}
         <View style={styles.photo}>
-          <Feather name={CATEGORY_ICONS[item.category]} size={72} color={colors.neutral.textMuted} />
+          {photo ? (
+            <Image source={photo} style={styles.photoImage} resizeMode="cover" />
+          ) : (
+            <Feather name={CATEGORY_ICONS[item.category]} size={72} color={colors.neutral.textMuted} />
+          )}
           <Badge
             label={categoryLabel(item.category)}
             variant="primary"
@@ -198,6 +205,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral.border,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  photoImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
   },
   photoBadge: { position: 'absolute', top: spacing[3], left: spacing[3] },
   body: { padding: spacing[4] },

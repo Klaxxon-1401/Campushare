@@ -351,3 +351,10 @@ unset ANDROID_SDK_ROOT
   `/v1/v1/...` and returned 404 — leaving all demo listings/bookings/activity empty.
   Removed the duplicate prefix in `mobile/src/services/networkApi.ts`; seeded demo data
   now loads for every account.
+
+### Demo item images
+- Restored the six bundled catalogue photos from `49d764c` into `mobile/assets/images/`
+  (labcoat, calculator, blazer, dumbbells, drafting, shoes) and mapped them in
+  `mobile/src/constants/itemImages.ts`.
+- Item cards, item detail, and My Listings now show the photo for seeded items and fall back
+  to the category icon for items without a bundled image.

@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, Image, StyleSheet, FlatList, ActivityIndicator, TouchableOpacity, Alert } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { colors, typography, spacing, borders } from '../../theme';
 import { Badge, Button, EmptyState, ScreenHeader } from '../../components';
@@ -10,6 +10,7 @@ import { Item, ItemStatus } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 import { formatMoney } from '../../utils/format';
 import { CATEGORY_ICONS } from '../../constants/catalog';
+import { itemImage } from '../../constants/itemImages';
 
 const STATUS_VARIANT: Record<ItemStatus, 'success' | 'warning' | 'primary' | 'error'> = {
   published: 'success',
@@ -53,11 +54,17 @@ export const MyListingsScreen: React.FC<StackScreenProps<'MyListings'>> = ({ nav
     ]);
   };
 
-  const renderItem = (item: Item) => (
+  const renderItem = (item: Item) => {
+    const photo = itemImage(item.id);
+    return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
         <View style={styles.thumb}>
-          <Feather name={CATEGORY_ICONS[item.category]} size={26} color={colors.primary.main} />
+          {photo ? (
+            <Image source={photo} style={styles.thumbImage} resizeMode="cover" />
+          ) : (
+            <Feather name={CATEGORY_ICONS[item.category]} size={26} color={colors.primary.main} />
+          )}
         </View>
         <View style={styles.cardInfo}>
           <Text style={styles.title} numberOfLines={2}>
@@ -105,7 +112,8 @@ export const MyListingsScreen: React.FC<StackScreenProps<'MyListings'>> = ({ nav
         </TouchableOpacity>
       </View>
     </View>
-  );
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -170,6 +178,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.neutral.border,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  thumbImage: {
+    width: '100%',
+    height: '100%',
   },
   cardInfo: { flex: 1 },
   title: {
