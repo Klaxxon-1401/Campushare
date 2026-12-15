@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
-  Platform,
   Image,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -166,7 +165,7 @@ export const CreateListingScreen: React.FC<StackScreenProps<'CreateListing'>> = 
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
     >
       <ScreenHeader
         title={isEdit ? 'Edit Listing' : 'New Listing'}

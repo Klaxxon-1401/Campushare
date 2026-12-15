@@ -6,7 +6,6 @@ import {
   FlatList,
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   TextInput,
   TouchableOpacity,
 } from 'react-native';
@@ -88,7 +87,7 @@ export const ChatScreen: React.FC<StackScreenProps<'Chat'>> = ({ navigation, rou
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
       keyboardVerticalOffset={0}
     >
       <ScreenHeader

@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   TextInput,
   KeyboardAvoidingView,
-  Platform,
+  ScrollView,
   TextInputKeyPressEvent,
 } from 'react-native';
 import { colors, typography, spacing, borders } from '../../theme';
@@ -147,8 +147,15 @@ export const OTPScreen: React.FC<OTPScreenProps> = ({ navigation, route }) => {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior="padding"
     >
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+      >
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
@@ -218,6 +225,7 @@ export const OTPScreen: React.FC<OTPScreenProps> = ({ navigation, route }) => {
           disabled={otp.join('').length !== 6}
         />
       </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 };
@@ -261,8 +269,14 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.bodyLarge,
     color: colors.neutral.textPrimary,
   },
-  content: {
+  scroll: {
     flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: spacing[8],
+  },
+  content: {
     paddingHorizontal: spacing[6],
     alignItems: 'center',
   },
@@ -332,6 +346,6 @@ const styles = StyleSheet.create({
   },
   actions: {
     paddingHorizontal: spacing[6],
-    paddingBottom: spacing[8],
+    marginTop: spacing[6],
   },
 });

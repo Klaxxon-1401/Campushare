@@ -8,7 +8,7 @@
  *   node scripts/unit-test.mjs
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -112,6 +112,22 @@ t('timeAgo: minutes, hours and days', () => {
 });
 t('timeAgo: a week or more falls back to a short date', () => {
   assert.equal(date.timeAgo(ago(10 * 86_400_000), now), '10 Oct');
+});
+
+// ---- keyboard handling on edge-to-edge Android -----------------------------
+const readSource = (rel) => readFileSync(path.join(mobileRoot, rel), 'utf8');
+t('auth and form screens set KeyboardAvoidingView behavior="padding" on both platforms', () => {
+  for (const rel of [
+    'src/screens/Auth/LoginScreen.tsx',
+    'src/screens/Auth/RegisterScreen.tsx',
+    'src/screens/Auth/OTPScreen.tsx',
+    'src/screens/Listing/CreateListingScreen.tsx',
+    'src/screens/Messages/ChatScreen.tsx',
+  ]) {
+    const src = readSource(rel);
+    assert.ok(src.includes('behavior="padding"'), `${rel} must set behavior="padding"`);
+    assert.ok(!src.includes("behavior=\"height\"") && !src.includes("'height'"), `${rel} must not use height behavior`);
+  }
 });
 
 let passed = 0;

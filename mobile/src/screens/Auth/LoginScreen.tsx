@@ -5,9 +5,9 @@ import {
   StyleSheet,
   TouchableOpacity,
   KeyboardAvoidingView,
-  Platform,
+  ScrollView,
 } from 'react-native';
-import { colors, typography, spacing, borders } from '../../theme';
+import { colors, typography, spacing } from '../../theme';
 import { Feather } from '@expo/vector-icons';
 import { Button, Input } from '../../components/ui';
 import { ServerSettings } from '../../components/ServerSettings';
@@ -52,96 +52,106 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior="padding"
     >
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Feather name="arrow-left" size={24} color={colors.neutral.textPrimary} style={styles.backArrow} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Welcome Back</Text>
-      </View>
-
-      {/* Content */}
-      <View style={styles.content}>
-        {/* Logo */}
-        <View style={styles.logoContainer}>
-          <Text style={styles.logoText}>CampusShare</Text>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Feather name="arrow-left" size={24} color={colors.neutral.textPrimary} style={styles.backArrow} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Welcome Back</Text>
         </View>
 
-        {/* Headline */}
-        <Text style={styles.headline}>Log in to your account</Text>
+        {/* Content */}
+        <View style={styles.content}>
+          {/* Logo */}
+          <View style={styles.logoContainer}>
+            <Text style={styles.logoText}>CampusShare</Text>
+          </View>
 
-        {/* Form */}
-        <View style={styles.form}>
-          <Input
-            label="Email"
-            placeholder="you@university.edu"
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-          />
+          {/* Headline */}
+          <Text style={styles.headline}>Log in to your account</Text>
 
-          <View style={styles.passwordContainer}>
+          {/* Form */}
+          <View style={styles.form}>
             <Input
-              label="Password"
-              placeholder="••••••••"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry={!showPassword}
-              style={styles.passwordInput}
+              label="Email"
+              placeholder="you@university.edu"
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
             />
-            <TouchableOpacity
-              style={styles.showButton}
-              onPress={() => setShowPassword(!showPassword)}
-            >
-              <Text style={styles.showButtonText}>
-                {showPassword ? 'Hide' : 'Show'}
-              </Text>
+
+            <View style={styles.passwordContainer}>
+              <Input
+                label="Password"
+                placeholder="••••••••"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+                style={styles.passwordInput}
+              />
+              <TouchableOpacity
+                style={styles.showButton}
+                onPress={() => setShowPassword(!showPassword)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Text style={styles.showButtonText}>
+                  {showPassword ? 'Hide' : 'Show'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity style={styles.forgotPassword}>
+              <Text style={styles.forgotPasswordText}>Forgot password?</Text>
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity style={styles.forgotPassword}>
-            <Text style={styles.forgotPasswordText}>Forgot password?</Text>
-          </TouchableOpacity>
-        </View>
+          {error ? (
+            <View style={styles.errorRow}>
+              <Feather name="alert-circle" size={14} color={colors.state.error} />
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          ) : null}
 
-        {error ? (
-          <View style={styles.errorRow}>
-            <Feather name="alert-circle" size={14} color={colors.state.error} />
-            <Text style={styles.errorText}>{error}</Text>
+          {/* Action Buttons */}
+          <View style={styles.actions}>
+            <Button
+              title="Log In"
+              onPress={handleLogin}
+              variant="primary"
+              size="large"
+              loading={loading}
+            />
+
+            <TouchableOpacity
+              style={styles.signupLink}
+              onPress={() => navigation.navigate('Register')}
+            >
+              <Text style={styles.signupText}>
+                Don't have an account? <Text style={styles.signupBold}>Sign Up</Text>
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.serverLink}
+              onPress={() => setSettingsOpen(true)}
+            >
+              <Feather name="settings" size={13} color={colors.neutral.textMuted} />
+              <Text style={styles.serverText}>Server settings</Text>
+            </TouchableOpacity>
           </View>
-        ) : null}
-      </View>
-
-      {/* Action Buttons */}
-      <View style={styles.actions}>
-        <Button
-          title="Log In"
-          onPress={handleLogin}
-          variant="primary"
-          size="large"
-          loading={loading}
-        />
-
-        <TouchableOpacity
-          style={styles.signupLink}
-          onPress={() => navigation.navigate('Register')}
-        >
-          <Text style={styles.signupText}>
-            Don't have an account? <Text style={styles.signupBold}>Sign Up</Text>
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.serverLink}
-          onPress={() => setSettingsOpen(true)}
-        >
-          <Feather name="settings" size={13} color={colors.neutral.textMuted} />
-          <Text style={styles.serverText}>Server settings</Text>
-        </TouchableOpacity>
-      </View>
+        </View>
+      </ScrollView>
 
       <ServerSettings visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </KeyboardAvoidingView>
@@ -149,21 +159,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  errorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[2],
-    marginTop: spacing[4],
-  },
-  errorText: {
-    flex: 1,
-    fontFamily: typography.fonts.body,
-    fontSize: typography.sizes.body,
-    color: colors.state.error,
-  },
   container: {
     flex: 1,
     backgroundColor: colors.neutral.background,
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: spacing[8],
   },
   header: {
     flexDirection: 'row',
@@ -183,7 +188,6 @@ const styles = StyleSheet.create({
     color: colors.neutral.textPrimary,
   },
   content: {
-    flex: 1,
     paddingHorizontal: spacing[6],
   },
   logoContainer: {
@@ -202,7 +206,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing[6],
   },
   form: {
-    marginBottom: spacing[4],
+    marginBottom: spacing[2],
   },
   passwordContainer: {
     position: 'relative',
@@ -229,9 +233,20 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.body,
     color: colors.primary.main,
   },
+  errorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+    marginBottom: spacing[4],
+  },
+  errorText: {
+    flex: 1,
+    fontFamily: typography.fonts.body,
+    fontSize: typography.sizes.body,
+    color: colors.state.error,
+  },
   actions: {
-    paddingHorizontal: spacing[6],
-    paddingBottom: spacing[8],
+    marginTop: spacing[2],
   },
   signupLink: {
     marginTop: spacing[4],

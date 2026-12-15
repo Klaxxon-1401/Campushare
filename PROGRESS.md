@@ -378,3 +378,12 @@ unset ANDROID_SDK_ROOT
   previews resolve API-relative photo paths.
 - API item photo validation accepts relative `/images/...` paths and local photo URI schemes,
   so creating/editing/publishing listings with photos works.
+
+### Fix: login keyboard layout jumping (edge-to-edge Android)
+- Root cause: the app runs with `edgeToEdgeEnabled=true` (required on Android 15+), so the window
+  no longer resizes for the keyboard. The old auth screens used `KeyboardAvoidingView`
+  `behavior="height"` on Android with no scroll container, so the login button moved up and
+  clipped the password field at the top.
+- Login, Register, OTP, Create Listing and Chat now use `behavior="padding"` on both platforms
+  (RN 0.86 edge-to-edge fix) and the auth/form content sits inside a `ScrollView` that scrolls
+  instead of overflowing; added a unit check pinning the `padding` behavior.
