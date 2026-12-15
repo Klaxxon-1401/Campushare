@@ -57,7 +57,8 @@ const headers = (token) =>
 
 const post = (url, body, token) =>
   fetch(url, { method: 'POST', headers: headers(token), body: JSON.stringify(body ?? {}) });
-const patch = (url, token) => fetch(url, { method: 'PATCH', headers: headers(token) });
+const patch = (url, token, body) =>
+  fetch(url, { method: 'PATCH', headers: headers(token), body: body === undefined ? undefined : JSON.stringify(body) });
 const del = (url, token) => fetch(url, { method: 'DELETE', headers: headers(token) });
 const get = (url, token) => fetch(url, { headers: token ? { authorization: `Bearer ${token}` } : {} });
 
@@ -176,6 +177,12 @@ const run = async () => {
   const createdItem = await j(await post(`${BASE}/items`, { title: 'Smoke Bike Pump', category: 'other', description: 'Floor pump with gauge', pricePerDay: 2, deposit: 8, location: 'North Campus' }, borrower));
   check('POST /items creates draft', createdItem.item.status === 'draft');
   check('created item is owned by the token user', createdItem.item.ownerId === 'u_devan');
+
+  const publishItem = await patch(`${BASE}/items/${createdItem.item.id}`, borrower, { status: 'published' });
+  const publishedBody = await j(publishItem);
+  check('PATCH /items/:id publishes draft', publishItem.status === 200 && publishedBody.item.status === 'published', `HTTP ${publishItem.status}`);
+  const invalidStatus = await patch(`${BASE}/items/${createdItem.item.id}`, borrower, { status: 'booked' });
+  check('PATCH /items/:id rejects server-owned status', invalidStatus.status === 400, `HTTP ${invalidStatus.status}`);
 
   // --- Item ownership ---
   const nonOwnerPatch = await patch(`${BASE}/items/${createdItem.item.id}`, lender);

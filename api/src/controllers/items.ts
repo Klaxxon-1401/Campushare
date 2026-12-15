@@ -17,7 +17,9 @@ export const createItemSchema = z
   })
   .strict();
 
-// Strict allowlist — ownerId, status, timestamps are NEVER client-settable.
+// Strict allowlist — ownerId and timestamps are NEVER client-settable. Status
+// changes are limited to the owner-controllable states (draft/published/inactive);
+// 'booked' is derived by the server from active rentals.
 export const updateItemSchema = z
   .object({
     title: z.string().trim().min(3).max(120).optional(),
@@ -28,6 +30,7 @@ export const updateItemSchema = z
     location: z.string().trim().min(1).max(120).optional(),
     conditionNote: z.string().trim().max(500).optional(),
     photos: z.array(z.string().url()).max(12).optional(),
+    status: z.enum(['draft', 'published', 'inactive']).optional(),
   })
   .strict();
 

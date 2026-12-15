@@ -362,3 +362,10 @@ unset ANDROID_SDK_ROOT
   `photos` paths; the app resolves them against the currently configured server and prefers
   API photos over bundled fallbacks. Future photo/demo-data changes can therefore be made
   through the API/seed without rebuilding the APK (this build includes the remote-photo support).
+
+### Fix: publishing new/edited listings from the app
+- `POST /v1/items` created the draft but the follow-up `PATCH /v1/items/:id { status: 'published' }`
+  returned 400: `updateItemSchema` was `.strict()` and omitted `status`, so "Could not save listing"
+  appeared after every publish.
+- Added `status` (`draft | published | inactive`) to the PATCH allowlist (server-owned `booked`
+  remains rejected) and added smoke coverage for publishing and rejecting `booked`.
