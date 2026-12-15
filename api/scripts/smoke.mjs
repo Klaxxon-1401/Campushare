@@ -31,17 +31,6 @@ const check = (name, cond, extra = '') => {
 
 const j = (r) => r.json();
 
-// Booking dates must be in the future; pick the 10th of the month after next.
-const now = new Date();
-const bookingStartDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 10));
-const isoDate = (d) => d.toISOString().slice(0, 10);
-const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
-const BOOK_START = isoDate(bookingStartDate);
-const BOOK_END = isoDate(addDays(bookingStartDate, 2));
-const BOOK_OVERLAP_END = isoDate(addDays(bookingStartDate, 1));
-const BOOK_YEAR = bookingStartDate.getUTCFullYear();
-const BOOK_MONTH = bookingStartDate.getUTCMonth(); // availability API takes a 0-indexed month
-
 const login = async (email, password = 'campus1234') => {
   const r = await fetch(`${BASE}/auth/login`, {
     method: 'POST',
@@ -101,12 +90,11 @@ const run = async () => {
   const detail = await j(await get(`${BASE}/items/it_labcoat`));
   check('GET /items/:id', detail.item.id === 'it_labcoat' && detail.item.status === 'published');
 
-  const avail = await j(await get(`${BASE}/items/it_labcoat/availability?year=${BOOK_YEAR}&month=${BOOK_MONTH}`));
-  const daysInMonth = new Date(Date.UTC(BOOK_YEAR, BOOK_MONTH + 1, 0)).getUTCDate();
-  check('GET /items/:id/availability', avail.availability.length === daysInMonth, `${avail.availability.length} days`);
+  const avail = await j(await get(`${BASE}/items/it_labcoat/availability?year=2026&month=9`));
+  check('GET /items/:id/availability', avail.availability.length === 31, `${avail.availability.length} days`);
 
   // --- Auth guards ---
-  const anonBooking = await post(`${BASE}/bookings`, { itemId: 'it_labcoat', startDate: BOOK_START, endDate: BOOK_OVERLAP_END });
+  const anonBooking = await post(`${BASE}/bookings`, { itemId: 'it_labcoat', startDate: '2026-11-01', endDate: '2026-11-02' });
   check('booking without a token rejected (401)', anonBooking.status === 401, `HTTP ${anonBooking.status}`);
 
   const anonItem = await post(`${BASE}/items`, { title: 'Anon Item', category: 'other', description: 'x', pricePerDay: 1, deposit: 1, location: 'x' });
@@ -116,10 +104,9 @@ const run = async () => {
   check('listBookings is scoped to the token user', Array.isArray(otherUserBooking.bookings));
 
   // --- Booking lifecycle (borrower requests, lender accepts) ---
-  const created = await j(await post(`${BASE}/bookings`, { itemId: 'it_labcoat', startDate: BOOK_START, endDate: BOOK_END }, borrower));
+  const created = await j(await post(`${BASE}/bookings`, { itemId: 'it_labcoat', startDate: '2026-10-20', endDate: '2026-10-22' }, borrower));
   const bk = created.booking;
-  // it_labcoat is Rs 30/day with a Rs 30 deposit; 3 days = Rs 90 + Rs 30.
-  check('POST /bookings requests with correct price', bk.status === 'requested' && bk.rentalFee === 90 && bk.total === 120, `total ${bk.total}`);
+  check('POST /bookings requests with correct price', bk.status === 'requested' && bk.rentalFee === 9 && bk.total === 19, `total ${bk.total}`);
 
   const spoofedList = await j(await get(`${BASE}/bookings?userId=u_sarah`, borrower));
   check('listBookings ignores a spoofed userId', spoofedList.bookings.every((b) => b.borrowerId === 'u_devan'));
@@ -130,7 +117,7 @@ const run = async () => {
   const intruderCannotAccept = await patch(`${BASE}/bookings/${bk.id}/accept`, await login('mike.r@student.university.edu'));
   check('unrelated user cannot accept the booking (403)', intruderCannotAccept.status === 403, `HTTP ${intruderCannotAccept.status}`);
 
-  const overlap = await post(`${BASE}/bookings`, { itemId: 'it_labcoat', startDate: BOOK_START, endDate: BOOK_OVERLAP_END }, borrower);
+  const overlap = await post(`${BASE}/bookings`, { itemId: 'it_labcoat', startDate: '2026-10-20', endDate: '2026-10-21' }, borrower);
   check('double booking rejected (409)', overlap.status === 409, `HTTP ${overlap.status}`);
 
   const accepted = await j(await patch(`${BASE}/bookings/${bk.id}/accept`, lender));
@@ -163,11 +150,11 @@ const run = async () => {
   const strangerView = await get(`${BASE}/bookings/${bk.id}`, await login('priya.s@student.university.edu'));
   check('unrelated user cannot read the booking (403)', strangerView.status === 403, `HTTP ${strangerView.status}`);
 
-  const bookedDays = (await j(await get(`${BASE}/items/it_labcoat/availability?year=${BOOK_YEAR}&month=${BOOK_MONTH}`))).availability.filter((d) => d.state === 'booked');
+  const bookedDays = (await j(await get(`${BASE}/items/it_labcoat/availability?year=2026&month=9`))).availability.filter((d) => d.state === 'booked');
   check('availability reflects confirmed booking', bookedDays.length === 3, `${bookedDays.length} booked days`);
 
   // --- Validation ---
-  const badPast = await post(`${BASE}/bookings`, { itemId: 'it_blazer', startDate: '2020-01-01', endDate: '2020-01-02' }, borrower);
+  const badPast = await post(`${BASE}/bookings`, { itemId: 'it_blazer', startDate: '2026-01-01', endDate: '2026-01-02' }, borrower);
   check('past start date rejected (400)', badPast.status === 400);
 
   const badItem = await post(`${BASE}/items`, { title: 'X', category: 'other', description: 'd', pricePerDay: 0, deposit: 8, location: '' }, borrower);

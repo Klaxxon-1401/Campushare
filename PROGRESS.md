@@ -332,22 +332,3 @@ unset ANDROID_SDK_ROOT
 | 9 | Reviews, ratings, disputes | Done | `docs/week-09` |
 | 10 | Testing, UAT & security review | Done | `docs/week-10/{TESTING_REPORT,UAT_REPORT,SECURITY_REVIEW}.md` |
 | 11–12 | Release: Android build, user guide, presentation | Done | `docs/week-11-12/{RELEASE_NOTES,USER_GUIDE,PRESENTATION}.md` |
-
----
-
-## 13. Standalone APK server address
-
-- The release APK is built with default `EXPO_PUBLIC_API_URL=http://10.96.253.123:3000/v1`
-  (`JAVA_HOME=/usr/lib/jvm/java-17-openjdk`, `ANDROID_HOME=/home/devan/Android/Sdk`).
-- **Welcome** and **Login** have a **Server settings** link: enter any reachable API base URL
-  (e.g. `http://<laptop-ip>:3000/v1`), test the connection via `/health`, and save. The URL is
-  persisted in AsyncStorage, so phones can be pointed at a new IP or server without rebuilding.
-- For use beyond the local Wi-Fi, deploy the API to a stable HTTPS host (or use a tunnel with a
-  fixed domain) and set that as the build default; phones on any network can then connect.
-
-### Demo data visibility fix
-- The item/booking client was prefixing paths with `/v1` while the base URL (from
-  `EXPO_PUBLIC_API_URL` / Server settings) already ends in `/v1`, so requests went to
-  `/v1/v1/...` and returned 404 — leaving all demo listings/bookings/activity empty.
-  Removed the duplicate prefix in `mobile/src/services/networkApi.ts`; seeded demo data
-  now loads for every account.

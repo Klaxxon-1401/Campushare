@@ -52,43 +52,36 @@ interface SeedDef {
 const SEED_ITEMS: SeedDef[] = [
   { id: 'it_labcoat', ownerId: 'u_sarah', title: 'Chemistry Lab Coat (Size M)', category: 'academic',
     description: 'Standard cotton lab coat in good condition. Washed after every use. Fits size M comfortably.',
-    pricePerDay: 30, deposit: 30, location: 'North Campus', status: 'published',
+    pricePerDay: 3, deposit: 10, location: 'North Campus', status: 'published',
     conditionNote: 'Minor ink mark on left sleeve, otherwise clean.' },
   { id: 'it_ti84', ownerId: 'u_avisar', title: 'TI-84 Graphing Calculator', category: 'electronics',
     description: 'TI-84 Plus with all functions working. Batteries included. Great for exams and stats labs.',
-    pricePerDay: 80, deposit: 120, location: 'Central Library', status: 'published',
+    pricePerDay: 5, deposit: 25, location: 'Central Library', status: 'published',
     conditionNote: 'Light scuffs on the sliding cover.' },
   { id: 'it_blazer', ownerId: 'u_mike', title: 'Interview Blazer (Navy, 38R)', category: 'clothing',
     description: 'Formal navy blazer, dry-cleaned. Perfect for interviews, presentations and convocation.',
-    pricePerDay: 150, deposit: 150, location: 'South Dorms', status: 'published' },
+    pricePerDay: 8, deposit: 30, location: 'South Dorms', status: 'published' },
   { id: 'it_dumbbells', ownerId: 'u_lisa', title: '20lb Dumbbell Set', category: 'fitness',
     description: 'Pair of 20lb dumbbells. Great for a short strength block. Pickup at the sports complex.',
-    pricePerDay: 60, deposit: 60, location: 'Sports Complex', status: 'published',
-    conditionNote: 'Some surface wear from normal gym use.' },
+    pricePerDay: 4, deposit: 15, location: 'Sports Complex', status: 'published' },
   { id: 'it_drafting', ownerId: 'u_anmol', title: 'Drafting Toolkit (Compass + Scales)', category: 'academic',
     description: 'Full geometry and drafting set: compass, set squares, protractor and scale rulers.',
-    pricePerDay: 45, deposit: 40, location: 'Engineering Block', status: 'published' },
+    pricePerDay: 4, deposit: 20, location: 'Engineering Block', status: 'published' },
   { id: 'it_calc991', ownerId: 'u_sarah', title: 'Scientific Calculator FX-991', category: 'electronics',
     description: 'Casio FX-991EX. Approved for most engineering exams. Comes with a hard case.',
-    pricePerDay: 40, deposit: 80, location: 'Central Library', status: 'published' },
+    pricePerDay: 3, deposit: 15, location: 'Central Library', status: 'published' },
   { id: 'it_gown', ownerId: 'u_priya', title: 'Graduation Gown (Size L)', category: 'clothing',
     description: 'Full graduation set — gown, cap and hood. Fits size L. Ideal for convocation photos.',
-    pricePerDay: 200, deposit: 200, location: 'South Dorms', status: 'published' },
+    pricePerDay: 10, deposit: 40, location: 'South Dorms', status: 'published' },
   { id: 'it_yoga', ownerId: 'u_lisa', title: 'Yoga Mat + Blocks', category: 'fitness',
     description: '6mm anti-slip yoga mat with two foam blocks and a carry strap.',
-    pricePerDay: 35, deposit: 35, location: 'Sports Complex', status: 'published' },
-  { id: 'it_lamp', ownerId: 'u_anmol', title: 'LED Clamp Study Lamp', category: 'electronics',
-    description: 'Adjustable LED desk lamp with clamp mount and USB power. Three brightness levels.',
-    pricePerDay: 30, deposit: 30, location: 'North Campus', status: 'published' },
-  { id: 'it_shoes', ownerId: 'u_mike', title: 'Formal Shoes (UK 9)', category: 'clothing',
-    description: 'Black leather formal shoes, UK size 9. Polished and ready for interviews.',
-    pricePerDay: 120, deposit: 120, location: 'West Campus', status: 'published' },
+    pricePerDay: 3, deposit: 12, location: 'Sports Complex', status: 'published' },
   { id: 'it_casio', ownerId: 'u_devan', title: 'Casio FX-991EX Calculator', category: 'electronics',
     description: 'My spare scientific calculator. Kept in a case, works perfectly.',
-    pricePerDay: 40, deposit: 80, location: 'Engineering Block', status: 'published' },
+    pricePerDay: 3, deposit: 15, location: 'Engineering Block', status: 'published' },
   { id: 'it_fieldkit', ownerId: 'u_devan', title: 'Survey Field Kit', category: 'other',
     description: 'Measuring tape, levelling staff and pegs for surveying labs.',
-    pricePerDay: 250, deposit: 250, location: 'Engineering Block', status: 'draft' },
+    pricePerDay: 5, deposit: 20, location: 'Engineering Block', status: 'draft' },
 ];
 
 export const RESERVING_STATUSES: BookingStatus[] = ['requested', 'accepted', 'paid', 'active', 'returned', 'disputed'];
@@ -120,75 +113,7 @@ let items: StoredItem[] = SEED_ITEMS.map((s) => {
   };
 });
 
-interface SeedBookingDef {
-  id: string;
-  itemId: string;
-  borrowerId: string;
-  status: BookingStatus;
-  /** Days relative to startup, so the demo never goes stale. */
-  startOffset: number;
-  endOffset: number;
-}
-
-/**
- * Demo bookings covering every seeded account on both sides of a rental
- * (borrowing + lending) and every stage of the lifecycle.
- */
-const SEED_BOOKINGS: SeedBookingDef[] = [
-  { id: 'bk_1001', itemId: 'it_labcoat', borrowerId: 'u_devan', status: 'requested', startOffset: 3, endOffset: 5 },
-  { id: 'bk_1002', itemId: 'it_ti84', borrowerId: 'u_devan', status: 'active', startOffset: -1, endOffset: 1 },
-  { id: 'bk_1090', itemId: 'it_drafting', borrowerId: 'u_devan', status: 'returned', startOffset: -10, endOffset: -8 },
-  { id: 'bk_1003', itemId: 'it_casio', borrowerId: 'u_sarah', status: 'requested', startOffset: 3, endOffset: 5 },
-  { id: 'bk_1004', itemId: 'it_casio', borrowerId: 'u_mike', status: 'returned', startOffset: -12, endOffset: -10 },
-  { id: 'bk_1005', itemId: 'it_labcoat', borrowerId: 'u_priya', status: 'active', startOffset: -1, endOffset: 1 },
-  { id: 'bk_1006', itemId: 'it_calc991', borrowerId: 'u_lisa', status: 'paid', startOffset: 1, endOffset: 3 },
-  { id: 'bk_1007', itemId: 'it_calc991', borrowerId: 'u_mike', status: 'accepted', startOffset: 5, endOffset: 7 },
-  { id: 'bk_1008', itemId: 'it_blazer', borrowerId: 'u_devan', status: 'accepted', startOffset: 5, endOffset: 7 },
-  { id: 'bk_1009', itemId: 'it_gown', borrowerId: 'u_lisa', status: 'returned', startOffset: -14, endOffset: -12 },
-  { id: 'bk_1010', itemId: 'it_dumbbells', borrowerId: 'u_anmol', status: 'requested', startOffset: 2, endOffset: 4 },
-  { id: 'bk_1011', itemId: 'it_yoga', borrowerId: 'u_priya', status: 'active', startOffset: -1, endOffset: 1 },
-  { id: 'bk_1012', itemId: 'it_ti84', borrowerId: 'u_anmol', status: 'returned', startOffset: -16, endOffset: -14 },
-  { id: 'bk_1013', itemId: 'it_lamp', borrowerId: 'u_devan', status: 'paid', startOffset: 1, endOffset: 3 },
-  { id: 'bk_1014', itemId: 'it_shoes', borrowerId: 'u_anmol', status: 'returned', startOffset: -20, endOffset: -18 },
-  { id: 'bk_1015', itemId: 'it_dumbbells', borrowerId: 'u_sarah', status: 'returned', startOffset: -22, endOffset: -20 },
-  { id: 'bk_1016', itemId: 'it_shoes', borrowerId: 'u_avisar', status: 'returned', startOffset: -24, endOffset: -22 },
-];
-
-const seedBookings = (): Booking[] => {
-  const today = todayISO();
-  const now = nowISO();
-  return SEED_BOOKINGS.map((def) => {
-    const item = items.find((i) => i.id === def.itemId)!;
-    const lender = SEED_USERS.find((u) => u.id === item.ownerId)!;
-    const borrower = SEED_USERS.find((u) => u.id === def.borrowerId)!;
-    const startDate = addDays(today, def.startOffset);
-    const endDate = addDays(today, def.endOffset);
-    const days = daysInclusive(startDate, endDate);
-    const rentalFee = item.pricePerDay * days;
-    const booking: Booking = {
-      id: def.id,
-      itemId: item.id,
-      itemTitle: item.title,
-      itemPhoto: item.photos[0],
-      lenderId: lender.id,
-      lenderName: lender.name,
-      borrowerId: borrower.id,
-      borrowerName: borrower.name,
-      startDate,
-      endDate,
-      rentalFee,
-      deposit: item.deposit,
-      total: rentalFee + item.deposit,
-      status: def.status,
-      createdAt: now,
-    };
-    if (['active', 'returned', 'disputed'].includes(def.status)) booking.pickupConfirmedAt = now;
-    if (['returned', 'disputed'].includes(def.status)) booking.returnConfirmedAt = now;
-    return booking;
-  });
-};
-
-let bookings: Booking[] = seedBookings();
+let bookings: Booking[] = [];
 const blockedDates = new Map<string, Set<string>>();
 
 // Seeded accounts are pre-verified so the app can log in immediately.
@@ -243,16 +168,15 @@ export const store = {
   },
 
   createItem(input: ItemDraftInput, ownerId: string): StoredItem {
-    const ownerRecord = users.find((u) => u.id === ownerId);
-    const owner = ownerRecord ?? userOf(ownerId) ?? userOf('u_devan')!;
+    const owner = userOf(ownerId) ?? userOf('u_devan')!;
     const item: StoredItem = {
       id: nextId('it'),
       ...input,
       photos: input.photos ?? [],
       ownerId: owner.id,
       ownerName: owner.name,
-      ownerVerified: ownerRecord ? ownerRecord.verificationStatus === 'verified' : true,
-      ownerRating: ownerRecord?.rating ?? ('rating' in owner ? owner.rating : 0),
+      ownerVerified: true,
+      ownerRating: owner.rating,
       status: 'draft',
       createdAt: nowISO(),
       updatedAt: nowISO(),
@@ -339,8 +263,7 @@ export const store = {
     if (!store.isRangeAvailable(item.id, input.startDate, input.endDate)) {
       return { error: 'Those dates are already booked. Please pick another range.' };
     }
-    const borrowerRecord = users.find((u) => u.id === borrowerId);
-    const borrower = borrowerRecord ?? userOf(borrowerId) ?? userOf('u_devan')!;
+    const borrower = userOf(borrowerId) ?? userOf('u_devan')!;
     const rentalFee = item.pricePerDay * days;
     const booking: Booking = {
       id: nextId('bk'),
@@ -446,7 +369,7 @@ export const __resetStore = (): void => {
       photos: [], createdAt: nowISO(), updatedAt: nowISO(),
     };
   });
-  bookings = seedBookings();
+  bookings = [];
   blockedDates.clear();
   users = seedUserRecords();
   idCounter = 5000;
