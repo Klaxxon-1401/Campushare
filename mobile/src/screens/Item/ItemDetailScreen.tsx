@@ -18,7 +18,7 @@ import { AvailabilityState } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 import { categoryLabel, formatMoney } from '../../utils/format';
 import { CATEGORY_ICONS } from '../../constants/catalog';
-import { itemImage } from '../../constants/itemImages';
+import { itemPhotoSource } from '../../constants/itemImages';
 
 export const ItemDetailScreen: React.FC<StackScreenProps<'ItemDetail'>> = ({
   navigation,
@@ -69,7 +69,7 @@ export const ItemDetailScreen: React.FC<StackScreenProps<'ItemDetail'>> = ({
   }
 
   const isOwner = item.ownerId === user.id;
-  const photo = itemImage(item.id);
+  const photo = itemPhotoSource(item);
 
   return (
     <View style={styles.container}>

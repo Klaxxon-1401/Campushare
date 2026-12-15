@@ -91,6 +91,19 @@ const SEED_ITEMS: SeedDef[] = [
     pricePerDay: 250, deposit: 250, location: 'Engineering Block', status: 'draft' },
 ];
 
+/** Bundled demo photos served from /images (see api/public/images). */
+const SEED_ITEM_PHOTOS: Record<string, string[]> = {
+  it_labcoat: ['/images/labcoat.png'],
+  it_ti84: ['/images/calculator.png'],
+  it_blazer: ['/images/blazer.png'],
+  it_dumbbells: ['/images/dumbbells.png'],
+  it_drafting: ['/images/drafting.png'],
+  it_calc991: ['/images/calculator.png'],
+  it_shoes: ['/images/shoes.png'],
+  it_casio: ['/images/calculator.png'],
+  it_fieldkit: ['/images/drafting.png'],
+};
+
 export const RESERVING_STATUSES: BookingStatus[] = ['requested', 'accepted', 'paid', 'active', 'returned', 'disputed'];
 export const MAX_RENTAL_DAYS = 30;
 
@@ -114,7 +127,7 @@ let items: StoredItem[] = SEED_ITEMS.map((s) => {
     ownerName: owner.name,
     ownerVerified: true,
     ownerRating: owner.rating,
-    photos: [],
+    photos: SEED_ITEM_PHOTOS[s.id] ?? [],
     createdAt: nowISO(),
     updatedAt: nowISO(),
   };
@@ -443,7 +456,7 @@ export const __resetStore = (): void => {
     const owner = SEED_USERS.find((u) => u.id === s.ownerId)!;
     return {
       ...s, ownerName: owner.name, ownerVerified: true, ownerRating: owner.rating,
-      photos: [], createdAt: nowISO(), updatedAt: nowISO(),
+      photos: SEED_ITEM_PHOTOS[s.id] ?? [], createdAt: nowISO(), updatedAt: nowISO(),
     };
   });
   bookings = seedBookings();

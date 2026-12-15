@@ -46,6 +46,17 @@ export const loadApiBaseUrl = async (): Promise<string> => {
 /** Synchronous read of the currently effective URL (after loadApiBaseUrl). */
 export const getApiBaseUrl = (): string => currentBaseUrl;
 
+/**
+ * Resolve an asset path returned by the API (e.g. `/images/labcoat.png`) into a
+ * full URL on the currently configured server. Absolute URLs pass through.
+ */
+export const resolveApiAssetUrl = (raw: string): string => {
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const base = currentBaseUrl.replace(/\/+$/, '');
+  const origin = base.replace(/\/v1$/i, '');
+  return `${origin}/${raw.replace(/^\/+/, '')}`;
+};
+
 /** Persist a new server URL and use it immediately. */
 export const saveApiBaseUrl = async (raw: string): Promise<string> => {
   const next = normalizeBaseUrl(raw);

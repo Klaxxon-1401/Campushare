@@ -10,7 +10,7 @@ import { Item, ItemStatus } from '../../types';
 import { StackScreenProps } from '../../navigation/types';
 import { formatMoney } from '../../utils/format';
 import { CATEGORY_ICONS } from '../../constants/catalog';
-import { itemImage } from '../../constants/itemImages';
+import { itemPhotoSource } from '../../constants/itemImages';
 
 const STATUS_VARIANT: Record<ItemStatus, 'success' | 'warning' | 'primary' | 'error'> = {
   published: 'success',
@@ -55,7 +55,7 @@ export const MyListingsScreen: React.FC<StackScreenProps<'MyListings'>> = ({ nav
   };
 
   const renderItem = (item: Item) => {
-    const photo = itemImage(item.id);
+    const photo = itemPhotoSource(item);
     return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>

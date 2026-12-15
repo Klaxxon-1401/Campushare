@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
+import path from 'path';
 
 // Load environment variables
 dotenv.config();
@@ -60,6 +61,9 @@ app.use(express.urlencoded({ extended: false, limit: '1mb' })); // Flat parsing 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
+
+// Demo item photos (bundled in the repo; referenced by item.photos paths)
+app.use('/images', express.static(path.join(__dirname, '../public/images'), { maxAge: '1d' }));
 
 // API routes
 app.use('/v1/auth', authRoutes); // Per-route limiters live in routes/auth.ts

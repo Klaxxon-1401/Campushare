@@ -5,7 +5,7 @@ import { colors, typography, spacing, borders } from '../theme';
 import { Item } from '../types';
 import { categoryLabel, formatMoney } from '../utils/format';
 import { CATEGORY_ICONS } from '../constants/catalog';
-import { itemImage } from '../constants/itemImages';
+import { itemPhotoSource } from '../constants/itemImages';
 import { Badge } from './ui';
 
 interface ItemCardProps {
@@ -16,7 +16,7 @@ interface ItemCardProps {
 
 /** Grid tile used on the home feed and search results. */
 export const ItemCard: React.FC<ItemCardProps> = ({ item, onPress, style }) => {
-  const photo = itemImage(item.id);
+  const photo = itemPhotoSource(item);
   return (
   <TouchableOpacity style={[styles.card, style]} onPress={onPress} activeOpacity={0.85}>
     <View style={styles.image}>

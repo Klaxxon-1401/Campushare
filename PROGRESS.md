@@ -358,3 +358,7 @@ unset ANDROID_SDK_ROOT
   `mobile/src/constants/itemImages.ts`.
 - Item cards, item detail, and My Listings now show the photo for seeded items and fall back
   to the category icon for items without a bundled image.
+- The API now serves the demo photos at `/images/*` and seeded items carry relative
+  `photos` paths; the app resolves them against the currently configured server and prefers
+  API photos over bundled fallbacks. Future photo/demo-data changes can therefore be made
+  through the API/seed without rebuilding the APK (this build includes the remote-photo support).
