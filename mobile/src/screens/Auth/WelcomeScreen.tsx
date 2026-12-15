@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -9,12 +9,15 @@ import {
 import { colors, typography, spacing, borders } from '../../theme';
 import { Feather } from '@expo/vector-icons';
 import { Button } from '../../components/ui';
+import { ServerSettings } from '../../components/ServerSettings';
 
 interface WelcomeScreenProps {
   navigation: any;
 }
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ navigation }) => {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
   return (
     <View style={styles.container}>
       <View style={styles.content}>
@@ -54,7 +57,17 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ navigation }) => {
             Already have an account? <Text style={styles.loginBold}>Log In</Text>
           </Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.serverLink}
+          onPress={() => setSettingsOpen(true)}
+        >
+          <Feather name="settings" size={13} color={colors.neutral.textMuted} />
+          <Text style={styles.serverText}>Server settings</Text>
+        </TouchableOpacity>
       </View>
+
+      <ServerSettings visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </View>
   );
 };
@@ -132,5 +145,18 @@ const styles = StyleSheet.create({
   loginBold: {
     fontFamily: typography.fonts.bodyBold,
     color: colors.primary.main,
+  },
+  serverLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing[2],
+    marginTop: spacing[4],
+    paddingVertical: spacing[1],
+  },
+  serverText: {
+    fontFamily: typography.fonts.body,
+    fontSize: typography.sizes.caption,
+    color: colors.neutral.textMuted,
   },
 });

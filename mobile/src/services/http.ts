@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../config';
+import { loadApiBaseUrl } from './serverConfig';
 
 /** Error thrown for any non-2xx API response, carrying the server's code. */
 export class ApiError extends Error {
@@ -38,10 +38,11 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const baseUrl = await loadApiBaseUrl();
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -51,7 +52,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     throw new ApiError(
       0,
       'NETWORK_ERROR',
-      'Could not reach the CampusShare server. Check your connection and API URL.'
+      `Could not reach the CampusShare server (${baseUrl}). Check your connection or update the server address in Server Settings.`
     );
   } finally {
     clearTimeout(timer);

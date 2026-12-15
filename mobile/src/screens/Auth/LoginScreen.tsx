@@ -10,6 +10,7 @@ import {
 import { colors, typography, spacing, borders } from '../../theme';
 import { Feather } from '@expo/vector-icons';
 import { Button, Input } from '../../components/ui';
+import { ServerSettings } from '../../components/ServerSettings';
 import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../services/http';
 
@@ -24,6 +25,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -131,7 +133,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
             Don't have an account? <Text style={styles.signupBold}>Sign Up</Text>
           </Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.serverLink}
+          onPress={() => setSettingsOpen(true)}
+        >
+          <Feather name="settings" size={13} color={colors.neutral.textMuted} />
+          <Text style={styles.serverText}>Server settings</Text>
+        </TouchableOpacity>
       </View>
+
+      <ServerSettings visible={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </KeyboardAvoidingView>
   );
 };
@@ -233,5 +245,18 @@ const styles = StyleSheet.create({
   signupBold: {
     fontFamily: typography.fonts.bodyBold,
     color: colors.primary.main,
+  },
+  serverLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing[2],
+    marginTop: spacing[4],
+    paddingVertical: spacing[1],
+  },
+  serverText: {
+    fontFamily: typography.fonts.body,
+    fontSize: typography.sizes.caption,
+    color: colors.neutral.textMuted,
   },
 });
